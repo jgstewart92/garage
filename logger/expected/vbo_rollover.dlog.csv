@@ -1,0 +1,14 @@
+# dlog 1.0.0
+# source: vbo2dlog 1.0.0 (VBO)
+# subject: vbo_rollover.vbo
+# state: MEASURED
+# start: 2026-06-13T23:59:59.800+00:00
+# note: distance is the sum of haversine steps between fixes on a sphere of radius 6371008.8 m (WGS84 mean radius); angles in rad except latitude and longitude in deg
+# note: time passes midnight UTC at line 27: one day added
+# note: start date from 'File created on' read as DD/MM/YYYY; that line is the logger's clock, the times are UTC
+time [s],distance [m],satellites [],latitude [deg],longitude [deg],speed [m/s],heading [rad],height [m],longitudinal_accel [m/s^2],lateral_accel [m/s^2],brakepress [Pa]
+0,0,12,40,-80,10,1.57079632679,100,0,0,0
+0.1,0,12,40,-80,10,1.57079632679,100,0,0,0
+0.2,0,12,40,-80,10,1.57079632679,100,0,0,0
+0.3,0,12,40,-80,10,1.57079632679,100,0,0,0
+# end

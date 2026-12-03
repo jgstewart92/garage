@@ -1,0 +1,14 @@
+# FILE<TAB>NAME<TAB>WHAT IT IS FOR: the texts in the app's Licences, in this order. ../../test/licences_check.py compares them with their sources.
+mpl-2.0.txt	Garage	the app's own code and its guide: Mozilla Public License 2.0
+sdl.txt	SDL 3	the window, touch and drawing of the database viewer
+sdl-hidapi.txt	hidapi	a part of SDL, for game controllers; under the BSD-style licence of its three
+sdl-yuv2rgb.txt	yuv2rgb	a part of SDL, for video pictures
+sdl-libm.txt	Sun's mathematics	a part of SDL
+sdl-imkstoucs.txt	Keyboard symbols	a part of SDL
+sqlite.txt	SQLite	reading databases; in the public domain
+adwaita-mono.txt	Adwaita Mono	the font of the database viewer: SIL Open Font License 1.1
+wasi-libc.txt	wasi-libc	the C library in the logger reader: which licence each of its parts has
+wasi-libc-mit.txt	wasi-libc: MIT	its text, also for the part that comes from musl
+wasi-libc-apache.txt	wasi-libc: Apache 2.0	its text
+wasi-libc-apache-llvm.txt	wasi-libc: Apache 2.0 with LLVM exceptions	its text
+compiler-rt.txt	LLVM compiler-rt	a multiplication routine in the logger reader

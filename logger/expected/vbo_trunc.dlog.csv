@@ -1,0 +1,11 @@
+# dlog 1.0.0
+# source: vbo2dlog 1.0.0 (VBO)
+# subject: vbo_trunc.vbo
+# state: MEASURED
+# note: distance is the sum of haversine steps between fixes on a sphere of radius 6371008.8 m (WGS84 mean radius); angles in rad except latitude and longitude in deg
+# note: last line 25 is cut short (4 of 10 columns): dropped
+# note: VBO has no 'File created on' date: no start key
+time [s],distance [m],satellites [],latitude [deg],longitude [deg],speed [m/s],heading [rad],height [m],longitudinal_accel [m/s^2],lateral_accel [m/s^2],brakepress [Pa]
+0,0,12,40,-80,10,1.57079632679,100,4.903325,-2.4516625,1500000
+0.1,0,12,40,-80,10,1.57079632679,100,4.903325,-2.4516625,1500000
+# end

@@ -1,0 +1,5 @@
+/* Generated from calendar-core.c with build-calendar.sh. */
+"use strict";
+window.scheduleCalendarReady = WebAssembly.instantiate(
+  Uint8Array.from(atob("AGFzbQEAAAABBwFgAn9/AX8DAwIAAAUDAQACBggBfwFBkIgECwcfAgZtZW1vcnkCABJzY2hlZHVsZV9uZXh0X2RhdGUAAAqEAgK6AQEEfyAAQZDOAG0hAiAAQeQAbSIDQeQAbyEEQQAhBQJAIAAgA0HkAGxrIgNBAUgNACAAQYC+qFBqQZCMqVBJDQAgBEFzakF0SQ0AIAIgBBCBgICAACEAIAFBv9Z4akHA1nhJDQAgAyAASw0AIAEgBGpBf2oiBEEMbiIBIAJqIgBBj84ASg0AIABBkM4AbCAEIAFBDGxrQQFqIgRB5ABsaiADIAAgBBCBgICAACIAIAMgAEkbaiEFCyAFC0YBAn8gAEH//wNxIgJB5ABwIQMCQAJAIABBA3ENAEEBIQAgAw0BCyACQZADcEUhAAsgAUH/h4CAAGotAAAgAUECRiAAcWoLCxMBAEGACAsMHxwfHh8eHx8eHx4f"), byte => byte.charCodeAt(0))
+).then(module => { window.scheduleNextDate = module.instance.exports.schedule_next_date; });

@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Garage: the garage screen (the launcher), the database viewer and the recorder's service and share provider. The
+     permissions are the recorder's and no other. Never INTERNET: without it the app's processes cannot open a
+     network connection. build.sh puts in the version from ../VERSION. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="org.jste.garage"
+    android:versionCode="@CODE@"
+    android:versionName="@VERSION@">
+
+    <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="35" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+    <!-- recorder: permissions. Exactly these; ../test/apk_check.py compares. Never INTERNET. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <uses-feature android:name="android.hardware.location" android:required="false" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+    <uses-feature android:name="android.hardware.sensor.accelerometer" android:required="false" />
+    <uses-feature android:name="android.hardware.sensor.gyroscope" android:required="false" />
+
+    <application android:label="@string/app_name"
+        android:icon="@mipmap/ic_launcher"
+        android:theme="@style/GarageTheme"
+        android:allowBackup="false"
+        android:fullBackupContent="@xml/backup_none"
+        android:dataExtractionRules="@xml/extraction_none"
+        android:usesCleartextTraffic="false"
+        android:networkSecurityConfig="@xml/network_none"
+        android:enableOnBackInvokedCallback="false"
+        android:hardwareAccelerated="true">
+        <meta-data android:name="android.webkit.WebView.MetricsOptOut" android:value="true" />
+        <meta-data android:name="android.webkit.WebView.EnableSafeBrowsing" android:value="false" />
+
+        <activity android:name=".MainActivity"
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|layoutDirection|locale">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <!-- A process of its own: SDL and the viewer start from nothing each time the viewer opens. -->
+        <activity android:name=".ViewerActivity"
+            android:exported="false"
+            android:process=":viewer"
+            android:configChanges="layoutDirection|locale|grammaticalGender|fontScale|fontWeightAdjustment|orientation|uiMode|screenLayout|screenSize|smallestScreenSize|keyboard|keyboardHidden|navigation" />
+        <!-- recorder: the service and the share provider -->
+        <service android:name="org.jste.recorder.RecorderService" android:exported="false"
+            android:foregroundServiceType="microphone|location|specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Records the phone's motion sensors into a vehicle data log that a person starts and stops, with the screen off, when neither the microphone nor the location is turned on." />
+        </service>
+        <provider android:name="org.jste.recorder.RecordingProvider" android:authorities="org.jste.garage.recordings"
+            android:exported="false" android:grantUriPermissions="true" />
+    </application>
+</manifest>

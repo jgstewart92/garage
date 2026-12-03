@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72">
+  <!-- The Garage icon for launchers before Android 8 (the adaptive icon's drawing, on its own background):
+       rsvg-convert -w N -h N icon.svg -o res/mipmap-DENSITY/ic_launcher.png, N = 48 72 96 144 192 -->
+  <rect x="18" y="18" width="72" height="72" rx="14" fill="#181818"/>
+  <path d="M31,75v-29l23,-14l23,14v29" stroke="#DFDFDF" stroke-width="4" stroke-linejoin="round" fill="none"/>
+  <path d="M39,50h30 M39,56h30 M39,62h30" stroke="#DFDFDF" stroke-width="3" fill="none"/>
+  <rect x="39" y="69" width="30" height="6" fill="#339CFF"/>
+</svg>

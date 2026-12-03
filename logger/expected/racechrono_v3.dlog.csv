@@ -1,0 +1,11 @@
+# dlog 1.0.0
+# source: vbo2dlog 1.0.0 (RaceChrono CSV v3)
+# subject: racechrono_v3.csv
+# state: MEASURED
+# start: 2026-06-14T15:21:03.000+00:00
+# note: distance is the sum of haversine steps between fixes on a sphere of radius 6371008.8 m (WGS84 mean radius); angles in rad except latitude and longitude in deg
+time [s],distance [m],fragment_id [],lap_number [],elapsed_time [s],distance_traveled [m],accuracy [m],altitude [m],bearing [rad],device_update_rate [Hz],fix_type [],latitude [deg],longitude [deg],satellites [],speed [m/s],lateral_acc [m/s^2],longitudinal_acc [m/s^2],rpm [rad/s],speed_2 [m/s]
+0,0,0,,0,0,1.2,100,1.57079632679,25,3,40,-80,14,10,2.941995,4.903325,,
+0.04,0.425901866711,0,,0.04,0.425,1.2,100,1.57079632679,25,3,40,-79.999995,14,10,2.941995,4.903325,314.159265359,10
+0.08,0.851803733421,0,1,0.08,0.851,1.2,100,1.57079632679,25,3,40,-79.99999,14,10,-9.80665,0,,
+# end

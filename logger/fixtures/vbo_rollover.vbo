@@ -1,0 +1,28 @@
+File created on 13/06/2026 @ 19:59:00
+
+[header]
+satellites
+time
+latitude
+longitude
+velocity kmh
+heading
+height
+long accel g
+lat accel g
+BrakePress
+
+[channel units]
+bar
+
+[comments]
+A made-up fixture for vbo2dlog test.sh
+
+[column names]
+sats time lat long velocity heading height longacc latacc BrakePress
+
+[data]
+012 235959.80 +02400.00000 +04800.00000 036.000 090.00 +00100.00 +0.000 +0.000 +0.00000E+00
+012 235959.90 +02400.00000 +04800.00000 036.000 090.00 +00100.00 +0.000 +0.000 +0.00000E+00
+012 000000.00 +02400.00000 +04800.00000 036.000 090.00 +00100.00 +0.000 +0.000 +0.00000E+00
+012 000000.10 +02400.00000 +04800.00000 036.000 090.00 +00100.00 +0.000 +0.000 +0.00000E+00

@@ -1,0 +1,224 @@
+/* The Garage app's own parts, after garage.css and in its colours. */
+.garageMark {
+  display: block;
+  width: 23px;
+  height: 15px;
+  border: 2px solid var(--link);
+  border-top-width: 6px;
+  border-bottom: 0;
+}
+.guide,
+.draft {
+  overflow-wrap: break-word;
+}
+/* Racing first: Events, Record, Tires, Guide and Databases lead the row. The keys Alt+1 to 9 keep the order of app.js. */
+nav button:nth-child(8) {
+  order: -5;
+}
+nav button:nth-child(12) {
+  order: -4;
+}
+nav button:nth-child(9) {
+  order: -3;
+}
+nav button:nth-child(10) {
+  order: -2;
+}
+nav button:nth-child(11) {
+  order: -1;
+}
+#scaleLine {
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 8px;
+}
+.scales {
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-gap: 8px;
+  margin: 10px 0;
+}
+.scale {
+  text-align: left;
+  display: block;
+  width: 100%;
+}
+.scale b,
+.scale span {
+  display: block;
+}
+.scale span {
+  color: var(--muted);
+  font-size: 13px;
+}
+.scale[aria-pressed=true] {
+  border: 2px solid var(--focus);
+}
+.scale[aria-pressed=true] b::after {
+  content: " · chosen";
+  font-weight: 400;
+}
+.draft {
+  border-left: 3px solid var(--alert);
+  padding: 4px 10px;
+  font-size: 13px;
+}
+.guide summary {
+  cursor: pointer;
+  padding: 10px 0;
+}
+.guidelist {
+  list-style: none;
+  padding-left: 14px;
+  margin: 0;
+}
+.guidelist li {
+  padding: 3px 0;
+}
+.guidetag {
+  display: block;
+}
+.guidesrc {
+  font-size: 12px;
+  min-height: 0;
+  padding: 0;
+}
+.guide .here {
+  color: var(--alert);
+}
+.measure {
+  align-self: flex-start;
+  font-size: 13px;
+}
+.guide input[type=search],
+#guideSearch {
+  width: 100%;
+}
+/* The licences: long texts with their own line breaks, folded until asked for. */
+.licence summary {
+  cursor: pointer;
+  padding: 10px 0;
+  font-weight: 700;
+}
+.licence small {
+  display: block;
+  font-weight: 400;
+}
+.licence pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  margin: 0 0 10px;
+}
+/* WebView 62 has no min(): the same sizes, spelled the old way first. */
+dialog {
+  width: 94vw;
+  max-width: 610px;
+  box-sizing: border-box;
+}
+main {
+  width: 100%;
+  max-width: 1180px;
+}
+header,
+footer {
+  padding-left: 20px;
+  padding-right: 20px;
+}
+/* The Record page: read in sunlight and pressed with gloves on. White on dark or the reverse, large, the state in words. */
+.record {
+  max-width: 640px;
+}
+.record .switch {
+  display: flex;
+  width: 100%;
+  min-height: 72px;
+  margin: 0 0 10px;
+  padding: 10px 16px;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  color: #ffffff;
+  background: #000000;
+  border: 2px solid #dfdfdf;
+}
+.record .switch b {
+  display: block;
+  font-size: 21px;
+}
+.record .switch small {
+  display: block;
+  font-size: 14px;
+  color: #dfdfdf;
+}
+.record .switch .state {
+  flex: none;
+  min-width: 68px;
+  margin-left: 14px;
+  padding: 8px 0;
+  text-align: center;
+  font-size: 21px;
+  font-weight: 700;
+  border: 2px solid #ffffff;
+  border-radius: 4px;
+}
+.record .switch[aria-checked=true] .state {
+  color: #000000;
+  background: #ffffff;
+}
+.record .switch:disabled {
+  opacity: 1;
+  border-style: dashed;
+}
+.record .go {
+  display: block;
+  width: 100%;
+  min-height: 112px;
+  margin: 6px 0 14px;
+  font-size: 30px;
+  font-weight: 700;
+  color: #ffffff;
+  background: #205896;
+  border: 4px solid #ffffff;
+}
+.record .go.stop,
+.record .go.stop:hover {
+  color: #000000;
+  background: #ffffff;
+}
+.record .clock {
+  font: 700 56px/1.1 "Adwaita Mono", monospace;
+  color: #ffffff;
+}
+.record .now {
+  font-size: 19px;
+  color: #ffffff;
+}
+.record .now p {
+  margin: 6px 0;
+}
+.record .lost {
+  font-weight: 700;
+}
+.record .bad {
+  color: var(--alert);
+}
+.recording {
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+}
+.recording b {
+  overflow-wrap: anywhere;
+}
+.recording button {
+  min-height: 52px;
+  font-size: 17px;
+}
+#recordingNow {
+  display: block;
+  min-height: 48px;
+  margin-top: 8px;
+  color: #000000;
+  background: #ffffff;
+  font-weight: 700;
+}

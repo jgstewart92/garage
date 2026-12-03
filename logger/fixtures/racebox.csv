@@ -1,0 +1,8 @@
+RaceBox Data Export (a made-up fixture)
+Session,Fixture lot
+Date,2026-06-14
+
+Record,Time,Latitude,Longitude,Altitude (m),Speed (km/h),GForceX (g),GForceY (g),GForceZ (g),GyroX (deg/s),GyroY (deg/s),GyroZ (deg/s),Lap
+1,2026-06-14T15:21:03.000Z,40.0000000,-80.0000000,100.0,36.00,0.50,-0.25,1.00,0.0,0.0,10.0,1
+2,2026-06-14T15:21:03.040Z,40.0000000,-79.9999950,100.0,36.00,0.50,-0.25,1.00,0.0,0.0,10.0,1
+3,2026-06-14T11:21:03.080-04:00,40.0000000,-79.9999900,100.1,37.80,0.00,1.00,1.00,0.0,0.0,-90.0,1

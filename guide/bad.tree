@@ -1,0 +1,10 @@
+# bad.tree: planted faults for check.sh's negative controls. Each line below names the fault it plants.
+topic one | fine
+   odd indent | three spaces, plants P0
+  leaf without a note
+  unlabeled number | torque 65 ft-lb with no label
+  sourced without src | 8.40 V SOURCED roar2026a
+  unknown source | a fine note | @src nosuchkey
+  unknown field | a fine note | @fills spring_rate
+Sources | the list | @sources
+  roar2026a | ROAR rules

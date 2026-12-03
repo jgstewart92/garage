@@ -1,0 +1,11 @@
+# dlog 1.0.0
+# source: vbo2dlog 1.0.0 (RaceBox CSV)
+# subject: racebox.csv
+# state: MEASURED
+# start: 2026-06-14T15:21:03.000+00:00
+# note: distance is the sum of haversine steps between fixes on a sphere of radius 6371008.8 m (WGS84 mean radius); angles in rad except latitude and longitude in deg
+time [s],distance [m],record [],latitude [deg],longitude [deg],altitude [m],speed [m/s],gforcex [m/s^2],gforcey [m/s^2],gforcez [m/s^2],gyrox [rad/s],gyroy [rad/s],gyroz [rad/s],lap []
+0,0,1,40,-80,100,10,4.903325,-2.4516625,9.80665,0,0,0.174532925199,1
+0.04,0.425901866711,2,40,-79.999995,100,10,4.903325,-2.4516625,9.80665,0,0,0.174532925199,1
+0.08,0.851803733421,3,40,-79.99999,100.1,10.5,0,9.80665,9.80665,0,0,-1.57079632679,1
+# end

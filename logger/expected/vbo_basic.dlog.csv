@@ -1,0 +1,14 @@
+# dlog 1.0.0
+# source: vbo2dlog 1.0.0 (VBO)
+# subject: vbo_basic.vbo
+# state: MEASURED
+# start: 2026-06-14T15:21:03.000+00:00
+# note: distance is the sum of haversine steps between fixes on a sphere of radius 6371008.8 m (WGS84 mean radius); angles in rad except latitude and longitude in deg
+# note: start date from 'File created on' read as DD/MM/YYYY; that line is the logger's clock, the times are UTC
+time [s],distance [m],satellites [],latitude [deg],longitude [deg],speed [m/s],heading [rad],height [m],longitudinal_accel [m/s^2],lateral_accel [m/s^2],brakepress [Pa]
+0,0,12,40,-80,10,1.57079632679,100,4.903325,-2.4516625,1500000
+0.1,14.1967288863,12,40,-79.9998333333,20,1.57079632679,100.5,4.903325,-2.4516625,2000000
+0.2,32.7292422592,12,40.0001666667,-79.9998333333,10,0,101,-9.80665,0,0
+0.3,,0,,,,,,0,0,0
+0.4,46.9259364935,12,40.0001666667,-79.9996666667,5,1.57079632679,101,0,0,0
+# end

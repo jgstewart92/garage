@@ -1,0 +1,535 @@
+# garage-guide: the framework of the app's guide for a racing mechanic and a driver-owner. A draft, not finished.
+# Numbers without a confirmed source, and estimates of our own, are not in it. The car maker's service manual and the
+# event's rule book come first.
+# SYNTAX as ../viewer/tree.h: indent = depth (2 spaces), name | note | @tags, # = comment.
+# Level 1 asks: which part of the work? Level 2: which job within it (one guide page each)?
+# Level 3 and below: the steps, the advice and the numbers.
+# @src KEY...: sources, listed under "Sources" at the end; SOURCED in a note stands by a number from one. @fills FIELD: the
+# setup field in the app that the procedure fills (../web/model.js). @offroad: touches the car, and is meant for a car used off
+# public roads only. @safety: a mistake here can injure someone.
+
+racing mechanic training | how a race mechanic works, and why it is not a repair shop
+  how racing differs from a repair shop | the job is preparation against a clock, not fixing what a customer brought in
+    goal | the car finishes every session as planned, the fix is secondary to the schedule
+    time | work is fixed to session times, nothing waits for a part or a free bay
+    one car, every bolt | every fastener is checked every event, not only the one that failed
+    the record | every change is written down, a setup is a record, not a memory
+    the driver | the driver is the customer and a sensor, debrief before touching the car
+    cost of a miss | a missed check ends a race or hurts someone, not a comeback visit | @safety
+  preparation and checklists | work the list, never memory
+    pre-event list | everything to do between events, in order, with a box per item | @offroad
+    pre-session list | the short list before every time the car goes out | @offroad
+    post-session list | look, feel, log, refuel, tires, leaks | @offroad
+    between-rounds list | what can be done in the time a class gap allows
+    load-out list | every item that goes in the trailer, checked out and back in
+    sign-off | who did it and when, initials on each line
+    lists improve | add the item every time something is missed
+  nut-and-bolt check | every fastener on the car touched and verified on a schedule | @offroad @safety
+    order | one direction around the car, front to back, top to bottom, so nothing is skipped
+    what to look for | witness mark moved, cotter missing, thread showing, cracked paint at a weld
+    suspension and steering | rod ends, jam nuts, pickup bolts, steering rack and column joints first | @offroad @safety
+    wheels | lug nuts at torque after every on-and-off | @offroad @safety
+    brakes | caliper bolts, line fittings, bleed screws | @offroad @safety
+    drivetrain | axle bolts, driveshaft, engine and gearbox mounts | @offroad
+    body and aero | wing mounts and dzus fasteners, body clips | @offroad
+  torque marking | a paint line across nut and part after final torque
+    method | torque, then mark nut, thread and part in one stroke | @offroad
+    reading it | a broken or offset line means the fastener moved, re-torque and find why
+  safety wire and cotter pins | positive locking where vibration could undo a fastener | @src wiki-safetywire @offroad @safety
+    wire size | common wire 0.020, 0.025, 0.032 or 0.041 in, racing often 0.032 in stainless SOURCED wiki-safetywire | @src wiki-safetywire
+    twist rate | 6 to 8 twists per inch SOURCED wiki-safetywire | @src wiki-safetywire
+    direction | the wire pulls the fastener toward tight
+    pigtail | short tail bent back so it cannot cut a hand
+    no reuse | new wire and new cotter pins each time
+    where | caliper bolts, drain and fill plugs, rotor bolts, steering joints | @offroad @safety
+  logbooks and setup sheets | write it down while it happens
+    run log | session, laps, fuel, pressures, what the driver said | @fills cold_pa hot_pa fuel_m3
+    setup sheet | every adjustable value per corner, one sheet per change | @fills camber_deg caster_deg toe_deg ride_height_m bar_front bar_rear shock.bump shock.rebound ballast_kg
+    parts life | hours, laps or heat cycles on each life-limited part
+    the app | the garage app keeps all three, see record keeping
+  tire management | the tire is the setup's biggest variable | @offroad
+    sets | each set named, its heat cycles and laps counted
+    pressures | set cold, check hot, write both down | @fills cold_pa hot_pa
+    temperatures | read across the tread right after the session | @offroad
+    ~ tires and wheels | the full topic is its own section
+  at-track routine under time pressure | the same sequence every session, so nothing depends on memory
+    roles | one person per job, one person talks to the driver
+    first five minutes | tires and pressures, look under the car, download data | @offroad
+    triage | safety items first, then reliability, then speed | @safety
+    one change at a time | change one thing per run or nothing is learned
+    time box | each job gets a time, past it fall back to the known setup
+    calm voice | short words, repeat back, no shouting at the driver
+  spares | carry what fails and what crashes break
+    wear parts | pads, rotors, belts, plugs, filters
+    crash parts | rod ends, links, wing elements, nose, wheels
+    hardware kit | bolts, nuts, washers, cotters and wire in labeled boxes
+    fluids | one container of each fluid the car uses
+  data and the driver | listen first, then look at data, then change
+    debrief | what, where on track, how often, before any data
+    questions | entry, mid-corner, exit, braking, power
+    data confirms | the logger shows where the driver felt it
+    ~ data acquisition | the full topic is its own section
+  learning the trade | how a new mechanic becomes useful fast
+    volunteer | club teams take help, start with tires and cleaning
+    shadow | follow one experienced mechanic for a season
+    certificates | welding and electrical courses help, a technical school is one path
+    habits | clean as you go, label everything, never guess a torque
+
+materials by application | what to use where, and its limits
+  fasteners and grades | bolts, nuts and washers for each job | @offroad
+    aerospace hardware | AN and NAS bolts for suspension and steering, close tolerance shank
+    nuts | nylon lock nuts away from heat, all-metal lock nuts near exhaust and brakes
+    washers | hardened washers under nuts on soft parts
+    thread engagement | engagement at least one stud diameter SOURCED nhra2027a | @src nhra2027a @safety
+    reuse | lock nuts and stretch bolts are single use
+  hoses and fittings | fuel, oil, coolant and brake lines | @offroad
+    dash size | dash number over 16 is tube OD in inches, -8 is 1/2 in SOURCED wiki-an | @src wiki-an
+    threads | -4 is 7/16-20, -6 is 9/16-18, -8 is 3/4-16 SOURCED wiki-an | @src wiki-an
+    hose types | braided stainless over rubber, PTFE for fuel and brakes
+    routing | away from exhaust and sharp edges, clamped, no rubbing | @safety
+    pressure test | leak test before first run | @safety
+  wire and terminals | wire size by current and length | @offroad
+    gauge table | 16 AWG 1.31 mm2 at 13.17 mOhm per m, 12 AWG 3.31 mm2 at 5.211 mOhm per m SOURCED wiki-awg | @src wiki-awg
+    rule of three | three gauges smaller doubles the area SOURCED wiki-awg | @src wiki-awg
+    voltage drop | 3 m of 16 AWG at 10 A drops about 0.4 V SOURCED wiki-awg, computed from its resistance | @src wiki-awg
+    insulation | cross-linked thin wall for heat and abrasion
+    terminals | crimped and sealed, not soldered where it vibrates
+    ~ electrical | the full topic is its own section
+  metals | what brackets, tubes and parts are made from
+    steel | density 7,800 to 7,900 kg per m3, modulus 210 to 220 GPa for low alloy SOURCED ashby2021a | @src ashby2021a
+    mild steel | forgiving, easy to weld, cages often allow it
+    aluminum | density 2,500 to 2,900 kg per m3, modulus 68 to 82 GPa SOURCED ashby2021a | @src ashby2021a
+    titanium | density 4,400 to 4,800 kg per m3, modulus 90 to 120 GPa SOURCED ashby2021a | @src ashby2021a
+    galvanic corrosion | aluminum against steel or carbon needs isolation
+  plastics and composites for brackets and ducts | light parts that carry little load
+    carbon fiber | CFRP density 1,500 to 1,600 kg per m3, modulus 69 to 150 GPa quasi-isotropic SOURCED ashby2021a | @src ashby2021a
+    glass fiber | GFRP modulus 15 to 28 GPa SOURCED ashby2021a, cheaper and tougher in a hit | @src ashby2021a
+    nylon | density about 1,100 kg per m3, modulus 2.6 to 3.2 GPa SOURCED ashby2021a | @src ashby2021a
+    polycarbonate | windows and light guards, modulus 2 to 2.4 GPa SOURCED ashby2021a | @src ashby2021a
+    PEEK | for parts near heat, modulus 3.8 to 4 GPa SOURCED ashby2021a | @src ashby2021a
+    ducts | brake ducts in heat-rated hose or printed high-temperature plastic
+    3D printing | prototypes and ducts, never primary structure | @safety
+  adhesives and sealants | bonding, locking and sealing
+    thread locker | medium strength for removable parts, high strength for studs
+    structural adhesive | two-part epoxy or methacrylate for bonding panels
+    gasket maker | RTV silicone, thin bead, cure before fluid
+    thread sealant | for pipe threads, never on AN flares
+    surface prep | clean and abrade, most bond failures are prep
+  fluids | what goes in the car
+    brake fluid | DOT 3 min dry boiling 205 C (401 F), DOT 4 230 C (446 F), DOT 5 260 C (500 F) SOURCED fmvss116 | @src fmvss116 @safety
+    wet boiling | DOT 3 140 C (284 F), DOT 4 155 C (311 F) SOURCED fmvss116, why fluid is changed often | @src fmvss116
+    engine oil | the maker's grade, changed on a schedule by hours
+    gear oil | gearbox and differential, limited-slip additive where needed
+    fuel | the class's fuel only, sample kept for tech
+
+setup measurement | measuring and setting the chassis, the procedures that fill the garage record | @offroad
+  the setup pad | a flat, level surface makes every other number valid
+    scales or pads | the same four spots every time
+    car state | driver weight in, fuel level set, tire pressures set before measuring | @fills fuel_m3 cold_pa
+    settle | roll the car and bounce the suspension before each reading
+    order | ride height, then camber and caster, then toe, then corner weights, then check ride height again
+  corner weights | the load on each tire | @fills ballast_kg
+    scales | four electronic pads under the tires on the level pad
+    adjust | spring perches or jacking bolts shift load diagonally
+    ballast | placement changes balance, class minimum weight rules apply | @fills ballast_kg
+    ballast mounting | CIK requires two bolts, 6 mm minimum up to 2.5 kg, 8 mm from 2.6 to 5 kg SOURCED cik-karting-technical-regulations | @src cik-karting-technical-regulations @safety
+  ride height | height of chassis reference points | @fills ride_height_m
+    reference points | the same marked spots on the chassis every time
+    tools | ride height gauge or a steel rule from the pad
+    rake | rear higher than front, measured as a difference
+    units | the app stores meters, show inches and thou
+  camber | wheel tilt from vertical | @fills camber_deg
+    tool | digital camber gauge on the hub or rim
+    sign | negative when the top leans in
+  caster | steering axis tilt in side view | @fills caster_deg
+    effect | more caster, more camber gain on lock and more steering weight
+  toe by strings | toe set against two strings parallel to the car's centerline | @fills toe_deg
+    strings | strings on stands each side at the same distance from the hub centers front and rear
+    measure | rim edge to string at front and rear of each rim
+    convert | toe angle from the difference over the rim diameter
+    sign | toe-in positive, toe-out negative, state it on the sheet
+  toe by plates | plates against the tire sidewalls with tape measures | @fills toe_deg
+    use | quick check at the track
+    limit | tire bulge makes it less exact than strings
+  bump steer | toe change as the wheel moves up and down | @fills toe_deg
+    tool | bump steer gauge on the hub, spring removed | @safety
+    steps | move the wheel in steps through travel, read toe at each
+    fix | shims at the tie rod end change the curve
+  Ackermann | inside wheel steering more than the outside
+    measure | turn plates, read both angles at several steering positions
+    adjust | steering arm position on some cars
+  tire pressures hot and cold | pressure as set and as run | @fills cold_pa hot_pa
+    cold | set at ambient before the session, write the temperature
+    gas law | 30 psi cold at 20 C (68 F) reaches about 36 psi at 60 C (140 F) SOURCED idealgas | @src idealgas
+    nitrogen | dry gas gives steadier rise than wet shop air
+    gauge | one gauge, checked against a reference
+  tire temperatures | tread heat across the tire | @offroad
+    probe pyrometer | needle in the tread at inside, middle and outside
+    order | the same corner order every time, fastest corner first
+    reading | hot inside edge suggests too much negative camber, hot middle too much pressure
+  shock clicks | damper adjusters counted from full closed | @fills shock.bump shock.rebound
+    count | close gently to the stop, count out, never force | @offroad
+    record | bump and rebound per corner on the setup sheet
+    shock dyno | curves tell more than clicks, compare by dyno
+  bars | anti-roll bar settings | @fills bar_front bar_rear
+    settings | hole or blade position, written as text
+    preload | bar link length set with the car on the pad, no twist at rest
+  springs | rate and preload
+    rate | checked on a spring tester, rate in lbf per in
+    preload | perch position measured from a fixed point
+    motion ratio | wheel rate is spring rate times the square of the motion ratio
+  torque | fastener tension checked by torque | @offroad @safety
+    lubrication | lubricated threads need less torque for the same tension
+
+tires and wheels | the car's only contact with the track | @offroad
+  tire sets | each set named and tracked
+    marking | chalk or paint numbers on sidewalls, corner and set
+    heat cycles | each heat and cool counts, grip falls after many
+    scrubbing | a gentle first run on new tires before a hard one
+    tread depth | gauge readings at fixed spots, written by date
+    end of life | cords showing ends a tire, SCCA requires measurable tread at two points SOURCED scca2026a | @src scca2026a @safety
+  storage | cool, dark, away from ozone
+    bags | dark bags, out of the sun
+  mounting and balancing | correct and safe mounting
+    bead seat | lubricate, never stand over a tire seating | @safety
+    valve stems | metal caps, stems rated for the speed
+    balance | balance every new mount
+  wheels | rims and their checks
+    runout | dial indicator on the rim edge
+    cracks | inspect around lug holes and spokes | @safety
+    lug fit | taper of the nut matches the wheel seat SOURCED scca2026a | @src scca2026a @safety
+  pressure tools | gauges, bleeders and inflators
+    gauge check | compare gauges against one reference
+    bleeder | lets hot pressure down to target quickly | @fills hot_pa
+  rain tires | when and how
+    swap | have them mounted and pressures set before the rain
+
+tools | what the race mechanic carries and how to keep it right
+  hand tools | the basic set
+    wrenches | combination and flare nut, inch and metric as the car needs
+    sockets | shallow and deep, impact rated for wheel guns
+    pliers | safety wire pliers, cutters, needle nose
+    drivers | screwdrivers, hex and Torx keys
+  torque tools | for every fastener that has a value
+    click wrench | the everyday tool
+    beam wrench | simple check tool
+    storage | wind click wrenches down to the lowest setting
+  measuring tools | for setup and inspection
+    calipers | digital, inch and metric
+    micrometers | for shims and bearing work
+    dial indicator | runout and travel
+    feeler gauges | gaps and clearances
+    tape and rules | steel rule for ride height
+  setup equipment | the pad tools
+    corner scales | electronic pads
+    camber gauge | digital level with hub adapter
+    toe strings | stands and string or laser system
+    turn plates | for caster and Ackermann
+  shop equipment | the garage
+    lift or stands | rated jack stands, never under a jack alone | @safety
+    welder | TIG for thin tube and aluminum, MIG for heavy steel
+    drill press and bandsaw | bracket work
+    compressor | dry air, water trap
+  pit cart and toolbox | what goes to the track
+    layout | each tool has a place, empty spot shows missing
+    power | batteries for impact tools and lights
+    shade and light | canopy and work lights
+
+fabrication | making and repairing parts
+  welding | joining metal
+    TIG | thin tube and aluminum, clean metal
+    MIG | quicker, for steel brackets
+    prep | clean to bright metal, fit-up tight
+    inspection | look for undercut, cracks, porosity | @safety
+    safety | eye and skin protection, ventilation | @safety
+  tube work | cages and frames
+    bending | mandrel or rotary draw bender, keep wall thickness
+    notching | tight fit-up before welding
+  sheet metal | panels and brackets
+    cutting | shears, nibbler, plasma, laser or water-jet
+    bending | brake bends at the material's allowed radius
+    edges | deburred and rolled, no sharp edge near the driver | @safety
+  machining | lathe and mill
+    spacers | lathe work in aluminum or steel
+    brackets | milled from plate
+    tolerance | the fit the part needs, not tighter
+  drilling and tapping | holes and threads
+    drill size | tap drill from a chart
+    thread repair | inserts when a thread strips
+  ducts and brackets | light parts
+    brake ducts | duct hose, printed or molded inlets
+    camera mounts | rigid and secured | @src scca2026a
+    composite repair | sand, lay up, cure
+  plate weldments | parts cut and welded from plate
+    self-aligning | tabs and slots so parts locate themselves
+    laser or water-jet | cut from drawings, little clean-up
+
+electrical | power, wiring and controls
+  wiring design | plan before building
+    diagram | every wire numbered on a drawing
+    fuses | each circuit fused near the source | @safety
+    wire size | by current and length, see materials | @src wiki-awg
+  harness building | the bundle of wires
+    layout board | build on a board at full size
+    sleeving | heat shrink and braid
+    strain relief | clamp near every connector
+  connectors and crimping | joints that survive vibration | @offroad
+    crimps | ratcheting tool matched to the terminal
+    pull test | every crimp tugged before use
+    sealed connectors | sealed types where wet
+  batteries | the car's power source | @safety
+    mounting | securely fastened, contained where rules ask SOURCED nhra2027a | @src nhra2027a @safety
+    charging | the battery's own charger profile
+    lithium | special chargers and fire care | @safety
+  master switch and kill | cutting power in an emergency | @safety
+    master switch | rules ask for a master disconnect on many classes SOURCED nhra2027a | @src nhra2027a @safety
+    location | reachable from outside, marked
+  sensors and CAN | inputs to the ECU and logger
+    sensor types | pressure, temperature, position, speed
+    CAN bus | two-wire network, termination at both ends
+    shielding | shield grounded at one end
+  troubleshooting | finding faults
+    meter | voltage drop under load finds bad joints
+    one change | change one thing at a time
+    common faults | grounds, chafed wires, loose pins
+
+engine and drivetrain care | keeping the power unit alive | @offroad
+  oil system | lubrication
+    oil changes | by hours, with filter cut open and inspected
+    filter cut | metal in the pleats means look further
+    catch can | SCCA asks breathers to end in a container of at least one quart SOURCED scca2026a | @src scca2026a
+  cooling | keeping temperatures
+    coolant | water and wetting agent where glycol is banned
+    pressure cap | checked rating
+    overflow | to a catch tank SOURCED scca2026a | @src scca2026a
+  fuel system | delivery and safety | @safety
+    filters | changed by hours
+    lines | secured and away from heat | @safety
+    fuel cell | foam and bladder per class rules
+    fueling | grounded, extinguisher ready, nobody in the car | @safety
+  ignition and ECU | spark and tables
+    plugs | read color after a run
+    maps | one known map saved before any change
+  clutch and gearbox | transmitting power
+    clutch | wear checked by free play or stack height
+    gear oil | changed by hours
+    gear ratios | ratio sheet kept with the setup
+  differential and axles | the final drive
+    diff oil | changed by hours
+    axles and CV joints | boots checked, grease
+  rebuild intervals | life-limited items
+    engine hours | the builder's interval, logged
+    parts life | tracked in the app
+
+brakes | stopping and its care | @offroad @safety
+  brake fluid | change and bleed | @src fmvss116
+    bleed order | furthest from the master cylinder first
+    pedal | firm before the car moves | @safety
+  pads | friction material
+    bedding | new pads bedded with progressive stops
+    wear | thickness measured, worn pads replaced
+    compound | track compound differs from street
+  rotors | discs
+    cracks | small heat cracks watched, a crack to the edge ends the rotor | @safety
+    thickness | measured against the minimum
+  brake bias | front to rear balance
+    adjustment | bias bar or valve
+    record | position written on the setup sheet
+  cooling | ducts and heat
+    ducts | air to the rotor center
+    temperature paint | shows peak rotor temperature
+
+safety gear and the car's safety systems | what protects the driver | @safety
+  helmet | the most checked item | @safety
+    standards | SCCA accepts Snell SA2025, SA2020 and others SOURCED scca2026a | @src scca2026a
+    expiry | NHRA accepts Snell 2020 until 1/1/2032 and Snell 2025 until 1/1/2037 SOURCED nhra2027a | @src nhra2027a
+    care | no paint or stickers that void the label, stored in a bag
+  fire suit, gloves and shoes | flame protection | @safety
+    care | clean as the maker says, check for holes
+  head and neck restraint | limits head motion in a crash | @safety
+    fit | tethers set to the helmet and seat
+    rules | many classes require one
+  harness | belts | @offroad @safety
+    dates | NHRA harness updated every two years from manufacture SOURCED nhra2027a | @src nhra2027a
+    mounting | angles and anchor points as the maker says
+  seat and cage | the survival cell | @offroad @safety
+    seat | mounted to structure, not floor sheet
+    cage | built to the class rules, padded near the helmet
+    nets | window net latched and tested
+  fire systems | putting out fires | @safety
+    extinguisher | mounted, charged, within date
+    onboard system | nozzles aimed at driver and engine
+    rules | NHRA calls for a minimum 20-pound system on some cars SOURCED nhra2027a | @src nhra2027a
+  expiration tracking | dates on all safety gear
+    list | every item with its date in the app
+    reminder | a check months before expiry
+
+transport and at-track logistics | getting there and working there
+  trailer and tow vehicle | moving the car | @safety
+    weight | tongue weight and total within ratings
+    loading | winch, ramps, one person in charge | @safety
+    checks | trailer lights, tires and bearings before each trip
+  paddock setup | the pit space
+    layout | car, tools, tires and fuel each have a place
+    fuel area | away from heat and smoking | @safety
+    power | generator or batteries, quiet hours respected
+  schedules | the day's plan
+    event schedule | session times on a board
+    timing | allow time to the grid
+  weather | conditions
+    rain plan | tires and canopy ready
+    heat | water for crew and driver, shade
+  travel | the people
+    food and rest | a tired crew makes mistakes | @safety
+    documents | licenses, entries, insurance
+
+data acquisition | recording and reading what the car did
+  loggers | the box that records
+    kart logger | MyChron 5 is a common kart logger with GPS SOURCED aim-mychron5-2t-management-using-race-studio-3 | @src aim-mychron5-2t-management-using-race-studio-3
+    car loggers | dash loggers and ECU logging
+    phone | a phone with GPS as a start
+  sensors | channels to add
+    basic | speed, rpm, throttle, brake, steering, lateral G
+    temperatures | water, oil, exhaust, tire
+    suspension | potentiometers on dampers
+  channels and math | derived signals
+    math channels | understeer, brake balance, gear
+    filtering | say how a channel was smoothed
+  video | camera with data overlay
+    mounting | secure, not loose SOURCED scca2026a | @src scca2026a
+  lap analysis | comparing laps
+    distance | compare laps by distance, not time
+    best laps | overlay the best against the last
+    sectors | split the track into sectors
+  working with the driver | data and talk together
+    debrief | driver first, data second
+    one fact | show one clear thing per session
+
+rules and tech inspection | the rules a car must meet
+  rule books | where rules come from
+    sanctioning body | the rule book of the club or series
+    edition | use the current year's book
+    class | each class lists what is allowed
+  tech inspection | checking the car
+    annual tech | SCCA's annual tech sticker for the car and helmets SOURCED scca2026a | @src scca2026a
+    event tech | loose items out, wheels secure, no leaks SOURCED scca2026a | @src scca2026a @offroad
+    preparing | do your own tech first with the rule list
+  weight and fuel | measured items
+    weight | minimum weight with driver, scale at the track
+    fuel | sampled, as the class allows
+  licensing | the driver's papers
+    license | the series license, its expiry
+    medical | some series ask for one
+  protests and appeals | disputes
+    process | the series' form and fee
+    records | logbooks help a protest
+
+record keeping | the garage's memory
+  logbooks | one book per car
+    entries | date, what, who
+    the app | garage app keeps it on the phone
+  setup sheets | settings per session | @fills cold_pa hot_pa camber_deg caster_deg toe_deg ride_height_m bar_front bar_rear shock.bump shock.rebound fuel_m3 ballast_kg
+    template | the same layout every time
+    baseline | one known good setup saved
+  parts life | hours and cycles
+    list | each life-limited part with its limit
+    alerts | warn before the limit
+  inventory | parts and spares
+    counts | in and out of the trailer
+    reorder | when one spare is used
+  incidents | what went wrong
+    note | what, where, cause, fix
+    learn | add to the checklist
+
+driver-owner | running your own program
+  budget | money for a season
+    costs | entries, tires, fuel, parts, travel
+    tracking | each cost written down
+  seat time | getting better
+    test days | practice before races
+    coaching | data and a coach
+  fitness | the driver's body
+    heat | hydration in the car
+    neck | strength for G loads
+  people | crew and help
+    roles | who does what
+    thanks | volunteers come back if thanked
+  insurance and licenses | papers
+    insurance | track day and liability
+    licenses | renew in time
+
+shop and workplace safety | working safely in the garage | @safety
+  lifting | car off the ground | @safety
+    stands | always on stands, never under a jack alone
+    wheels off | wheels under the car as a backup
+  fire | in the shop | @safety
+    extinguishers | near exits
+    rags | oily rags in a metal can
+  chemicals | fluids and cleaners | @safety
+    brake cleaner | ventilate, no heat nearby
+    gloves | nitrile gloves for fluids
+  hearing and eyes | protection | @safety
+    hearing | plugs near engines and grinders
+    eyes | glasses when grinding, cutting, under the car
+
+RC car racing | racing radio-controlled model cars | @src roar2026a
+  kits and classes | what to race
+    sanctioning | ROAR rules for North America SOURCED roar2026a | @src roar2026a
+    1/10 buggy | 2WD minimum 1474 g, 4WD 1588 g SOURCED roar2026a | @src roar2026a
+    1/10 touring | on carpet or asphalt
+    1/12 pan and F1 | on carpet
+    short course | trucks off-road
+    1/8 buggy | larger off-road class
+    kit choice | pick the class the local track runs
+  chassis setup | adjustments | @offroad
+    droop | downtravel measured with a droop gauge | @offroad
+    ride height | ride height gauge on a flat board | @fills ride_height_m
+    camber | camber gauge, set at ride height | @fills camber_deg
+    toe | toe gauge or setup station | @fills toe_deg
+    diff oils | thicker oil, less diff action
+    shock oils and pistons | thicker oil or smaller holes, more damping | @fills shock.bump shock.rebound
+    springs | rate per class and track
+    setup sheet | each change written down
+  tires and inserts | grip
+    compound | track and temperature decide
+    inserts | foam inserts control sidewall support
+    gluing | tires glued to wheels, fully
+    additive | sauce where the rules allow
+  LiPo packs | batteries | @safety
+    charge voltage | CC/CV to 4.200 V per cell, 8.40 V for a 2S pack SOURCED roar2026a | @src roar2026a @safety
+    charge rate | 1C unless the maker says more, a 4800 mAh pack at 4.8 A SOURCED roar2026a | @src roar2026a
+    storage | about half charged for storage longer than a month or two SOURCED roar2026a | @src roar2026a
+    storage voltage | about 3.6 to 3.9 V per cell for RC storage SOURCED wiki-lipo | @src wiki-lipo
+    temperature | pack max 140 F (60 C) SOURCED roar2026a | @src roar2026a @safety
+    cutoff | ESC low voltage cutoff set, maker's value | @src roar2026a
+    cycles | count cycles in the app
+    internal resistance | charger reads it, rising value means aging
+    fire safety | charge in a fire-safe bag, never unattended SOURCED roar2026a | @src roar2026a @safety
+    damage | swollen or damaged packs removed from the track SOURCED roar2026a | @src roar2026a @safety
+  motors and ESCs | power
+    motor types | brushless sensored for racing
+    timing | more timing, more rpm and heat
+    gearing | pinion and spur, watch motor heat
+    ESC | settings per class, blinky where required
+  electronics | radio and servo
+    radio | transmitter and receiver bound
+    servo | speed and torque for the class
+    transponder | personal or handout for lap timing SOURCED roar2026a | @src roar2026a
+  track-day routine | race day
+    before | charge packs, check car, screws tight
+    between heats | clean, check, recharge
+    after | log setup, pack cycles, notes
+
+Sources | every @src key resolves here | @sources
+  roar2026a | ROAR Rules Ver.26-10a, effective 2026-10-16
+  scca2026a | SCCA National Solo Rules 2026
+  nhra2027a | NHRA rule book 2027 edition
+  cik-karting-technical-regulations | CIK-FIA Karting Technical Regulations
+  ashby2021a | Ashby, Material property data for engineering materials, 2021
+  aim-mychron5-2t-management-using-race-studio-3 | AiM, MyChron5/2T management using Race Studio 3
+  fmvss116 | 49 CFR 571.116, FMVSS No. 116 Motor vehicle brake fluids, read at law.cornell.edu/cfr/text/49/571.116 on 2026-12-02
+  wiki-awg | Wikipedia, American wire gauge, read 2026-12-02
+  wiki-safetywire | Wikipedia, Safety wire (cites FAA AC 43.13-1B and MS33540), read 2026-12-02
+  wiki-an | Wikipedia, AN thread, read 2026-12-02
+  wiki-lipo | Wikipedia, Lithium polymer battery, read 2026-12-02
+  idealgas | ideal gas law, absolute pressure scales with absolute temperature at fixed volume, our own arithmetic

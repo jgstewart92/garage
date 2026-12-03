@@ -1,0 +1,13 @@
+# dlog 1.0.0
+# source: vbo2dlog 1.0.0 (GPX)
+# subject: track_1hz.gpx
+# state: MEASURED
+# start: 2026-06-14T15:21:03.000+00:00
+# note: distance is the sum of haversine steps between fixes on a sphere of radius 6371008.8 m (WGS84 mean radius); angles in rad except latitude and longitude in deg
+# note: GPX carries no g data and is usually about 1 Hz: too coarse for a run report (AUTOCROSS.md section 4)
+# note: GPS rate 1 Hz: too coarse for a run report (AUTOCROSS.md section 4)
+time [s],distance [m],latitude [deg],longitude [deg],height [m]
+0,0,40,-80,100
+1,17.0360746636,40,-79.9998,100.5
+2,28.1555826877,40.0001,-79.9998,101
+# end
