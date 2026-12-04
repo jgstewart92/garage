@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Schedule
+GenericName=Schedule
+Comment=Calendar, vehicle maintenance, parts and CAN recordings
+Exec=@BIN@
+Icon=office-calendar
+Terminal=false
+StartupNotify=false
+StartupWMClass=schedule
+Categories=Office;Calendar;

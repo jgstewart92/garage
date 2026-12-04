@@ -9,6 +9,8 @@ Everything in `third_party/` is as its authors published it; only `sqlite-3.54.1
 | `third_party/adwaita-fonts/` | Adwaita Mono Regular and Bold, from adwaita-fonts 51.0, <https://gitlab.gnome.org/GNOME/adwaita-fonts> | SIL Open Font License 1.1: `LICENSE` there | the viewer's text |
 | inside `web/logger-engine.js` | parts of wasi-libc (git `2e6fb9d8`, <https://github.com/WebAssembly/wasi-libc>) and of LLVM's compiler-rt 23.1.5, compiled into WebAssembly with our `logger/vbo2dlog.c` | Apache 2.0 with LLVM exceptions, Apache 2.0, MIT, CC0 (dlmalloc) and BSD 2-clause (cloudlibc): `third_party/licences/wasi-*.txt` and `compiler-rt.txt` | the C library of the logger reader |
 
+Schedule (`schedule/`) uses the same pages, and copies nothing more of others: on Linux it links the system's SDL3, FreeType, Fontconfig and SQLite, on Windows the system's `winsqlite3`, and on Android the phone's SQLite.
+
 cloudlibc's BSD 2-clause text and musl's copyright notice, both part of wasi-libc, are in `third_party/wasi-libc/`, unchanged from its source. The app's Licences screen does not show these two yet.
 
 ## SDL: what is left out, and its own parts

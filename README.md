@@ -1,12 +1,13 @@
 # Garage
 
-Garage 0.2.1 is a free Android app for a racing mechanic or a driver who works on the car: vehicles, events, runs, setup sheets, tires, parts and maintenance; a recorder for motion, location and voice; a guide to the work; and a viewer for SQLite databases. Everything stays on the phone: the app has no internet permission. This repository is all of its source, so that you can read what it does, build it, and compare your build with a published one. There is also a smaller version for iPhone, iPad and Mac that you build and sign yourself.
+Garage 0.2.1 is a free Android app for a racing mechanic or a driver who works on the car: vehicles, events, runs, setup sheets, tires, parts and maintenance; a recorder for motion, location and voice; a guide to the work; and a viewer for SQLite databases. Everything stays on the phone: the app has no internet permission. This repository is all of its source, so that you can read what it does, build it, and compare your build with a published one. There is also a smaller version for iPhone, iPad and Mac that you build and sign yourself. The repository also holds Schedule, a calendar for the Linux desktop with the same garage, in `schedule/`.
 
 **The guide inside the app is a draft, not finished**: short notes, and numbers that are marked SOURCED and name their source. Numbers without a confirmed source, and estimates of our own, are left out. The service manual of your car's maker and the rule book of your event come first.
 
 - [INSPECT.md](INSPECT.md): where your data is, each permission and why it is there, the network-capable code inside the libraries, and how to check all of it yourself.
 - [THIRD-PARTY.md](THIRD-PARTY.md): what others wrote, where it came from, and its licences.
 - [apple/README.md](apple/README.md): the iPhone, iPad and Mac version.
+- [schedule/README.md](schedule/README.md): Schedule, the calendar.
 
 ## What is in it
 
@@ -81,10 +82,11 @@ These tests run on a computer. They do not cover real GPS, a real microphone, or
 | `guide/` | the guide's one source, `garage-guide.tree`, and the pages made from it |
 | `mathkit/` | four small C headers: speech onsets, statistics, vectors, random numbers |
 | `apple/` | the iPhone, iPad and Mac version |
+| `schedule/` | Schedule, a calendar for the Linux desktop with the same garage, and its builds for Windows and Android: C, and the pages of `web/` |
 | `test/` | the tests |
 | `third_party/` | SDL3, SQLite and the font, unchanged, and the licence texts that the app shows |
 
-Some names in the source (`schedule`, `scheduleVariant`, `org.jste.schedule`, `dbview`) come from a calendar app and a desktop viewer that share this code and are not part of this repository. `web/garage.js` turns off what only they use, and [INSPECT.md](INSPECT.md) says what is left of it.
+Schedule, the calendar app in `schedule/`, shares the pages in `web/`, `GarageActivity.java` and the viewer's window code with Garage; the names `schedule`, `scheduleVariant` and `org.jste.schedule` in that code are its. On Linux, with SDL3, FreeType, Fontconfig and SQLite installed, `make -C schedule` builds it and `make -C schedule check` tests it (also with Firefox); [schedule/README.md](schedule/README.md) says more. `build.sh` and `check.sh` here do not build or test it, and the Garage APK takes nothing from `schedule/`. `web/garage.js` turns off in Garage what only Schedule uses, and [INSPECT.md](INSPECT.md) says what is left of it. The name `dbview` comes from a desktop database viewer that shares this code and is not part of this repository.
 
 ## What you can rely on
 

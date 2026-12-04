@@ -1,0 +1,17 @@
+section,item,field,value,unit,note
+vehicle,vehicle,name,,,Required display name
+vehicle,vehicle,year,,,
+vehicle,vehicle,make,,,
+vehicle,vehicle,model,,,
+vehicle,vehicle,trim,,,
+reading,start,miles,,mi,Opening odometer
+reading,start,date,,,YYYY-MM-DD
+spec,wheel torque,value,,ft-lb,
+spec,oil capacity,value,,US qt,
+task,Oil change,months,,months,
+task,Oil change,miles,,mi,
+task,Oil change,firstDate,,,YYYY-MM-DD
+task,Oil change,firstMiles,,mi,
+part,Oil filter,number,,,
+part,Spark plug,number,,,
+job,Repair,symptoms,,,

@@ -1,6 +1,6 @@
 # What the app holds and what it can reach
 
-This is about the Android app. [apple/README.md](apple/README.md) says the same for the iPhone, iPad and Mac version.
+This is about the Android app. [apple/README.md](apple/README.md) says the same for the iPhone, iPad and Mac version. Schedule, the calendar app in `schedule/`, can use the network, and is not part of the Garage APK: see [Schedule](#schedule) at the end.
 
 ## Permissions
 
@@ -59,7 +59,7 @@ A hostile file is the one way for somebody else's data to reach this code. Logge
 | Code | Why it is there | Why it cannot connect |
 | --- | --- | --- |
 | Android's WebView (`android.webkit`) | draws the garage screen | no INTERNET permission; network loads are blocked (`setBlockNetworkLoads`); any address but the app's own pages gets a 404. The address `https://schedule.local/` in `GarageActivity.java` is only the name under which the app hands the WebView its own files |
-| `fetch` in `web/store.js` | the calendar app that shares this page shares a garage between computers with it | no button leads to it here; the WebView refuses it |
+| `fetch` in `web/store.js` | Schedule (`schedule/`), which shares this page, shares a garage between computers with it | no button leads to it here; the WebView refuses it |
 | `fetch` in `web/app.js` | restores a SQLite file on a desktop | not used on a phone; refused the same way |
 | `serviceWorker` in `web/app.js` | a browser's offline copy | skipped in this app |
 | Bluetooth and USB classes in SDL's Java | game controllers | Bluetooth permissions are missing; the viewer opens no controller |
@@ -98,5 +98,29 @@ Where to start reading:
 | How is a permission asked for? | `allow` in `RecordBridge.java`, `flip` in `web/record.js` |
 | What is saved, and how? | `web/store.js`, `GarageActivity.java` |
 | What happens to a file I choose? | `take` in `ViewerActivity.java`, `logger/vbo2dlog.c` |
+
+## Schedule
+
+Schedule is a separate program with its own package name, `org.jste.schedule`; the Garage APK holds none of it. Unlike Garage it can use the network, only as follows. The code that listens is `schedule/server.c` (all of it in `schedule_serve`) and `schedule/lan_tls.py`.
+
+| What | When | Who can reach it |
+| --- | --- | --- |
+| `schedule-host` on 127.0.0.1, port 48739 (`--port`) | while it runs; the calendar starts it when you open the full garage | this computer only. It answers only requests addressed to `localhost` or `127.0.0.1` with its port, and refuses data requests made by a page of any other site |
+| `schedule-host`'s shared port, the next one (48740) | only after you turn sharing on in Garage settings; the choice is saved and holds at the next start until you turn it off | every IPv4 address of the computer. Pages without a key; every data request needs the 64-digit pairing key, kept in `garage.sqlite3.pair` beside the garage. Turning sharing on or off and reading a SQLite file are refused there |
+| `lan_tls.py` on port 48741, TLS | only while you run it | addresses of private networks (other addresses are dropped unanswered). It forwards to the shared port on 127.0.0.1 and holds no data. `--prepare` runs `openssl` on this computer and contacts nobody |
+
+What connects out:
+
+- The pages (`web/store.js`), in the modes **Live** and **Offline + sync**, to the host address you enter, with its pairing key. In **Independent**, the default, nothing.
+- On Linux, when you open the full garage, the calendar connects to 127.0.0.1, port 48739, to ask whether its `schedule-host` runs (`server_ready` in `schedule/garage_screen.c`), starts the installed one if not, and opens your browser at `http://127.0.0.1:48739/`. On Windows `Schedule.exe` opens the browser the same way (`ShellExecuteW` in `schedule/windows/launcher.c`).
+- Nothing else in Schedule's C connects anywhere: that `connect` is the only one, and `schedule-host` has none.
+
+The CAN receiver (`schedule/can/capture.c`) opens a SocketCAN socket to read frames and a datagram socket only to ask the system which interfaces are CAN; serial adapters are set to the chosen speed and read. It sends nothing on the bus.
+
+Schedule's Android app (`schedule/android/AndroidManifest.xml`) has the `INTERNET` permission and allows unencrypted HTTP, so that its pages can reach a host on your own network in Live or Offline + sync; it asks for nothing else. Its own pages come from inside the app under the name `https://schedule.local/`, as in Garage, and Android's backup is refused (`allowBackup` is false).
+
+Schedule's Apple app (`schedule/apple/Schedule.m`) runs the same `schedule-host` code inside itself, on 127.0.0.1 port 48743, and shows its pages from there; sharing turns on the shared port as above. Its `Info.plist` (written by `schedule/apple/build.sh`) asks for the local network (`NSLocalNetworkUsageDescription`) and lets the pages load from local addresses and over plain HTTP (`NSAllowsLocalNetworking`, `NSAllowsArbitraryLoadsInWebContent`), for a host on your own network.
+
+In a browser, the web app keeps its garage in the browser's storage (IndexedDB) and, on `localhost` or HTTPS, an offline copy of its files (`schedule/web/sw.js`).
 
 If you find something that this page leaves out or gets wrong, please open an issue.

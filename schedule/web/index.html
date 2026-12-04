@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <meta name="theme-color" content="#181818">
+    <meta name="color-scheme" content="dark">
+    <title>Schedule · Vehicles</title>
+    <link rel="stylesheet" href="./garage.css">
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="icon" href="./icon-192.png">
+  </head>
+  <body>
+    <header><div class="brand"><span class="calendarMark" aria-hidden="true"></span><span>Schedule</span><span class="divider"></span>Vehicles</div><button id="garageSettings">Garage settings</button></header>
+    <main>
+      <section class="vehiclebar">
+        <div><label for="vehicleSwitch">Vehicle</label><select id="vehicleSwitch" aria-label="Vehicle"></select></div>
+        <div
+          class="actions"><button id="addVehicle">Add vehicle</button><button id="logService" class="primary">Log service</button></div>
+      </section>
+      <nav id="tabs" aria-label="Vehicle sections"></nav>
+      <section id="content" aria-live="off">
+        <p>Opening garage…</p>
+      </section>
+    </main>
+    <footer><span id="garageStatus" role="status">Opening garage…</span><span>Schedule 0.2.0</span></footer>
+    <dialog id="dialog">
+      <form id="form" method="dialog">
+        <div
+          class="dialoghead"><h2 id="dialogTitle"></h2><button type="button" id="closeDialog" aria-label="Close">×</button></div>
+        <div id="fields"></div>
+        <div id="formError" role="alert"></div>
+        <div id="formButtons" class="toolbar"></div>
+      </form>
+    </dialog>
+    <div id="notice" role="status"></div>
+    <script src="./native-bridge.js"></script>
+    <script src="./date-engine.js"></script>
+    <script src="./model.js"></script>
+    <script src="./store.js"></script>
+    <script src="./can-log.js"></script>
+    <script src="./logger-engine.js"></script>
+    <script src="./logger.js"></script>
+    <script src="./app.js"></script>
+  </body>
+</html>

@@ -3,3 +3,5 @@ __pycache__/
 *.p12
 *.mobileprovision
 xcuserdata/
+/schedule/schedule
+/schedule/schedule-host
