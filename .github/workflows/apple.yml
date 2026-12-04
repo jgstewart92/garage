@@ -37,6 +37,7 @@ jobs:
           TOKEN: ${{ github.token }}
         run: |
           { echo "end $(date -u +%FT%TZ)"; echo "walk: ${{ steps.walk.outcome }}"; cat results/summary.txt; } >> results/run.txt
+          (cd /Users/runner/Library/Logs/DiagnosticReports && cp *Garage* "$GITHUB_WORKSPACE/results/") 2> /dev/null || true   # crash reports, also the simulator's
           gzip -f results/build-*.log || true
           rm -rf out && mkdir out && cp -R results out/ && cd out
           git init -q -b ci .

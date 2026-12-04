@@ -228,7 +228,7 @@ int main(void) {
 
 /* Info.plist names this class: one window, the garage's */
 @interface SceneDelegate : UIResponder <UIWindowSceneDelegate, UIDocumentPickerDelegate>
-@property(strong) UIWindow *window;
+@property(nonatomic, strong) UIWindow *window;
 @property(strong) Garage *garage;
 @property(copy) void (^saved)(void);
 @end
@@ -290,7 +290,8 @@ int main(void) {
 
 int main(int argc, char **argv) {
     @autoreleasepool {
-        return UIApplicationMain(argc, argv, nil, NSStringFromClass(AppDelegate.class));
+        /* the class is named: with nil UIKit takes Info.plist's NSPrincipalClass, which is the Mac's NSApplication, and stops at launch */
+        return UIApplicationMain(argc, argv, NSStringFromClass(UIApplication.class), NSStringFromClass(AppDelegate.class));
     }
 }
 #endif

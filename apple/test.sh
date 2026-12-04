@@ -59,6 +59,12 @@ sys.exit(not (d["ok"] and d["resumed"] == (sys.argv[2] == "2")))' "$1" "$2" > "$
     rc=$?
     cp "$1" "$out/$3-$2.json" 2> /dev/null
     row $rc "$3, launch $2: $(tail -n 1 "$out/last.txt")"
+    return $rc
+}
+evidence() { # DEVICE DATA NAME: what a failed launch in the simulator leaves: the system's log of it and the app's container
+    xcrun simctl spawn "$1" log show --style compact --last 3m \
+        --predicate 'process == "Garage" OR eventMessage CONTAINS[c] "org.jste.garage"' > "$out/$3-log.txt" 2>&1
+    ls -laR "$2" > "$out/$3-container.txt" 2>&1
 }
 file() { # GARAGE.SQLITE3 NAME: what is in the file, read by another SQLite
     python3 -c '
@@ -87,9 +93,11 @@ print(next((v["udid"] for k in sorted(d, reverse=True) if "iOS" in k for v in d[
         for launch in 1 2; do
             data=$(xcrun simctl get_app_container "$id" org.jste.garage.test data)
             rm -f "$data/Documents/garage-test.json"
-            xcrun simctl launch "$id" org.jste.garage.test > "$out/launch.txt" 2>&1
-            report "$data/Documents/garage-test.json" $launch "$kind"
+            xcrun simctl launch --stdout="$out/$kind-$launch-stdout.txt" --stderr="$out/$kind-$launch-stderr.txt" "$id" org.jste.garage.test \
+                > "$out/launch-$kind-$launch.txt" 2>&1
+            report "$data/Documents/garage-test.json" $launch "$kind"; reported=$?
             xcrun simctl io "$id" screenshot "$out/$kind-$launch.png" > /dev/null 2>&1
+            [ $reported = 0 ] || evidence "$id" "$data" "$kind-$launch"
             xcrun simctl terminate "$id" org.jste.garage.test 2> /dev/null
         done
         file "$data/Library/Application Support/GarageTest/garage.sqlite3" "$kind"
