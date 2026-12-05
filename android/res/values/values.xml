@@ -1,7 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Garage</string>
-    <color name="background">#181818</color>
+    <!-- palette exception: Android's resources cannot read the palette files; Schedule's take-palette.py checks these copies -->
+    <color name="background">#000000</color> <!-- palette copy: background -->
+    <color name="text">#dfdfdf</color> <!-- palette copy: text -->
+    <color name="focus">#339cff</color> <!-- palette copy: focus -->
+    <!-- end palette exception -->
     <!-- The dark background from the first frame. -->
     <style name="GarageTheme" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/background</item>

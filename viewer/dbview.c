@@ -14,7 +14,7 @@
 #include <string.h>
 #include <sys/stat.h>
 
-#define DBVIEW_VERSION "0.4.1"
+#define DBVIEW_VERSION "0.5.0"
 enum { TEXT, DATE, NUMBER, KINDS };
 static const char *const kind_name[KINDS] = {"Text", "Date", "Number"};
 static const char *const kind_order[KINDS][2] = {{"A-Z", "Z-A"}, {"oldest first", "newest first"}, {"low to high", "high to low"}};
@@ -810,6 +810,8 @@ static void draw_tree(void)
         int y = y0 + i * rh, x = side + cw + t->tdepth * 2 * cw, ty = y + (rh - lh) / 2;
         if (rows[r] == tree_cursor) fill(G_HOVER, (float)side, (float)y, (float)(out_w - side), (float)rh);
         else if (matches(rows[r])) fill(G_SURFACE, (float)side, (float)y, (float)(out_w - side), (float)rh);
+        for (int d = 0; d < t->tdepth; d++)   /* the outline drawn as it is built: a structure line under each parent (GUI 4 rule 12) */
+            fill(G_STRUCTURE, (float)(side + cw + d * 2 * cw + cw / 2), (float)y, 1, (float)rh);
         if (t->nkid) draw_str(opened[rows[r]] ? "-" : "+", G_SECONDARY, x, ty);
         x += 2 * cw;
         if (t->prefix == '~') { draw_str("~", G_LINK, x, ty); x += 2 * cw; }
@@ -1017,6 +1019,13 @@ static void draw_sorts(void)
     }
 }
 
+/* a number column's values sit at its right edge (GUI 4 rule 13, the CLI table reference); the rest at its left */
+static int right_pad(const char *s, int c)
+{
+    const int n = (int)utf8_cells(s);
+    return kinds[c] == NUMBER && n < widths[c] ? (widths[c] - n) * cw : 0;
+}
+
 static void draw_rows(void)
 {
     int side = side_width(), rh = row_height(), ht = header_top();
@@ -1025,10 +1034,12 @@ static void draw_rows(void)
         draw_str(empty, G_SECONDARY, side + 2 * cw, ht);
         return;
     }
-    fill(G_SURFACE, (float)side, (float)ht, (float)(out_w - side), (float)rh);
+    /* GUI 4: the CLI table reference's form on the ground: the column names (labels), one thin rule under them, thin
+       column rules, no bands; numbers right-aligned in their columns (rule 13) */
+    fill(G_SEP, (float)side, (float)(ht + rh - 1), (float)(out_w - side), 1);
     int n = visible_rows();
     for (int c = left_col, x = side + cw; c < col_count && x < out_w; c++) {
-        draw_fit(page->cols[c], G_TEXT, x, ht + (rh - lh) / 2, widths[c]);
+        draw_fit(page->cols[c], G_SECONDARY, x + right_pad(page->cols[c], c), ht + (rh - lh) / 2, widths[c]);
         x += (widths[c] + 1) * cw;
         fill(G_SEP, (float)(x - cw / 2), (float)ht, 1, (float)(rh + n * rh));
     }
@@ -1036,7 +1047,6 @@ static void draw_rows(void)
         long long row = top + i;
         if (total >= 0 && row >= total) break;
         int y = list_top() + i * rh;
-        if (row % 2) fill(G_RECESSED, (float)side, (float)y, (float)(out_w - side), (float)rh);
         long long at = row - page->offset;
         bool have = at >= 0 && at < page->rows;
         for (int c = left_col, x = side + cw; c < col_count && x < out_w; c++) {
@@ -1050,8 +1060,8 @@ static void draw_rows(void)
                 }
             }
             const char *v = have ? page->cells[(size_t)at * (size_t)col_count + (size_t)c] : "…";
-            if (!v) draw_str("—", G_BOUNDARY, x, y + (rh - lh) / 2);   /* a missing value, not an empty one */
-            else draw_fit(v, have ? G_TEXT : G_BOUNDARY, x, y + (rh - lh) / 2, widths[c]);
+            if (!v) draw_str("—", G_BOUNDARY, x + right_pad("—", c), y + (rh - lh) / 2);   /* a missing value, not an empty one */
+            else draw_fit(v, have ? G_TEXT : G_BOUNDARY, x + right_pad(v, c), y + (rh - lh) / 2, widths[c]);
             x += (widths[c] + 1) * cw;
         }
     }
@@ -1069,16 +1079,16 @@ static void draw_side(void)
     if (!side) return;
     fill(G_RECESSED, 0, (float)top_h, (float)side, (float)(out_h - top_h));
     fill(G_SEP, (float)(side - 1), (float)top_h, 1, (float)(out_h - top_h));
-    draw_str("Databases", G_BOUNDARY, cw, top_h + lh / 4);
+    draw_str("Databases", G_HEADING, cw, top_h + lh / 4);
     for (int i = 0; i < db_count; i++) {
         int y = top_h + lh + lh / 4 + i * rh;
         if (i == db_sel) fill_round(G_HOVER, cw / 2, y, side - cw, rh, lh / 3);
         else if (inside(mouse_x, mouse_y, 0, y, side - 2, rh) && !info) fill_round(G_SURFACE, cw / 2, y, side - cw, rh, lh / 3);
         draw_fit(dbs[i].name, dbs[i].missing ? G_BOUNDARY : i == db_sel ? G_TEXT : G_SECONDARY, cw + cw / 2, y + (rh - lh) / 2,
-                 side / cw - (dbs[i].missing ? 11 : 3));
-        if (dbs[i].missing) draw_str("missing", G_WARNING, side - 9 * cw, y + (rh - lh) / 2);
+                 side / cw - (dbs[i].missing ? 13 : 3));
+        if (dbs[i].missing) draw_str("▲ missing", G_WARNING, side - 11 * cw, y + (rh - lh) / 2);   /* GUI 4 rule 14's lamp */
     }
-    draw_str("Trees", G_BOUNDARY, cw, trees_top());
+    draw_str("Trees", G_HEADING, cw, trees_top());
     for (int i = 0; i < tree_file_count; i++) {
         int y = trees_top() + lh + i * rh;
         if (i == tree_sel) fill_round(G_HOVER, cw / 2, y, side - cw, rh, lh / 3);
@@ -1136,7 +1146,7 @@ static void draw_info(void)
     int w = SDL_min(out_w - 2 * cw, 56 * cw + 2 * pad), h = (rows + 1) * lh + 2 * pad, left = (out_w - w) / 2, t = top_height() + lh;
     fill_round(G_SEP, left - 1, t - 1, w + 2, h + 2, lh / 3);
     fill_round(G_ELEVATED, left, t, w, h, lh / 3);
-    for (int i = 0; i < rows - 1; i++) draw_fit(lines[i], i ? G_SECONDARY : G_TEXT, left + pad, t + pad + i * lh, (w - 2 * pad) / cw);
+    for (int i = 0; i < rows - 1; i++) draw_fit(lines[i], i ? G_SECONDARY : G_HEADING, left + pad, t + pad + i * lh, (w - 2 * pad) / cw);
     draw_fit(config, G_TEXT, left + pad, t + pad + (rows - 1) * lh, (w - 2 * pad) / cw);
     draw_fit(trees_config, G_TEXT, left + pad, t + pad + rows * lh, (w - 2 * pad) / cw);
 }

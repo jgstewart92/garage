@@ -31,6 +31,7 @@ public final class SensorSource implements Source, SensorEventListener {
         sensor = sm.getDefaultSensor(type);
         if (sensor == null) throw new Exception("this phone has none");
         this.r = r;
+        r.source(name);
         id = r.channel(name + "_x", unit, HZ);
         r.channel(name + "_y", unit, HZ);
         r.channel(name + "_z", unit, HZ);

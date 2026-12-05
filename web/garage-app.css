@@ -11,7 +11,10 @@
 .draft {
   overflow-wrap: break-word;
 }
-/* Racing first: Events, Record, Tires, Guide and Databases lead the row. The keys Alt+1 to 9 keep the order of app.js. */
+/* Today first, then racing: Events, Record, Tires, Guide and Databases lead the row. The keys Alt+1 to 9 keep the order of app.js. */
+nav button:nth-child(13) {
+  order: -6;
+}
 nav button:nth-child(8) {
   order: -5;
 }
@@ -125,7 +128,8 @@ footer {
   padding-left: 20px;
   padding-right: 20px;
 }
-/* The Record page: read in sunlight and pressed with gloves on. White on dark or the reverse, large, the state in words. */
+/* The Record page: read in sunlight and pressed with gloves on. Text grey on black or the reverse (15.8:1), the start button
+   black on focus blue (7.3:1), large, the state in words. */
 .record {
   max-width: 640px;
 }
@@ -138,9 +142,9 @@ footer {
   align-items: center;
   justify-content: space-between;
   text-align: left;
-  color: #ffffff;
-  background: #000000;
-  border: 2px solid #dfdfdf;
+  color: var(--text);
+  background: var(--bg);
+  border: 2px solid var(--text);
 }
 .record .switch b {
   display: block;
@@ -149,7 +153,7 @@ footer {
 .record .switch small {
   display: block;
   font-size: 14px;
-  color: #dfdfdf;
+  color: var(--text);
 }
 .record .switch .state {
   flex: none;
@@ -159,12 +163,12 @@ footer {
   text-align: center;
   font-size: 21px;
   font-weight: 700;
-  border: 2px solid #ffffff;
+  border: 2px solid var(--text);
   border-radius: 4px;
 }
 .record .switch[aria-checked=true] .state {
-  color: #000000;
-  background: #ffffff;
+  color: var(--bg);
+  background: var(--text);
 }
 .record .switch:disabled {
   opacity: 1;
@@ -177,22 +181,22 @@ footer {
   margin: 6px 0 14px;
   font-size: 30px;
   font-weight: 700;
-  color: #ffffff;
-  background: #205896;
-  border: 4px solid #ffffff;
+  color: var(--bg);
+  background: var(--focus);
+  border: 4px solid var(--text);
 }
 .record .go.stop,
 .record .go.stop:hover {
-  color: #000000;
-  background: #ffffff;
+  color: var(--bg);
+  background: var(--text);
 }
 .record .clock {
   font: 700 56px/1.1 "Adwaita Mono", monospace;
-  color: #ffffff;
+  color: var(--text);
 }
 .record .now {
   font-size: 19px;
-  color: #ffffff;
+  color: var(--text);
 }
 .record .now p {
   margin: 6px 0;
@@ -218,7 +222,91 @@ footer {
   display: block;
   min-height: 48px;
   margin-top: 8px;
-  color: #000000;
-  background: #ffffff;
+  color: var(--bg);
+  background: var(--text);
   font-weight: 700;
+}
+/* The Today tab. The next alarm in bold with the word next, its time a reading (green, large, monospace); past alarms
+   greyed with the word past. The today file's age: a lamp and the age, green within the hour; amber behind the triangle
+   with the word old past it (the file itself greyed); a hollow lamp and grey when its time is not known. */
+.today .date {
+  color: var(--muted);
+  margin-top: 0;
+}
+.today .part {
+  margin: 14px 0 20px;
+}
+.today .alarm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.today .alarm .when,
+.today .mono,
+.todayfile {
+  font-family: "Adwaita Mono", monospace;
+}
+.today .alarm .what {
+  flex: 1 1 12em;
+  overflow-wrap: anywhere;
+}
+.today .alarm small {
+  color: var(--muted);
+}
+.today .alarm.next {
+  font-weight: 700;
+}
+.today .tag {
+  font-size: 13px;
+  font-weight: 700;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  padding: 0 5px;
+}
+.today .alarm.next .when {
+  color: var(--reading);
+  font-size: 1.6em;
+}
+.today .past,
+.today .past small,
+.todayfile.old {
+  color: var(--muted);
+}
+.today .age::before {
+  content: "\25CF\00A0";
+  color: var(--reading);
+}
+.today .age.fresh .mono {
+  color: var(--reading);
+}
+.today .age.old,
+.today .age.old::before {
+  color: var(--alert);
+}
+.today .age.old::before {
+  content: "\25B2\00A0";
+}
+.today .age.unknown,
+.today .age.unknown::before {
+  color: var(--muted);
+}
+.today .age.unknown::before {
+  content: "\25CB\00A0";
+}
+.today .warn {
+  color: var(--alert);
+}
+.todayfile {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 1.35;
+  margin: 6px 0 10px;
+}
+#dialog .days label {
+  display: inline-block;
+  margin: 4px 12px 4px 0;
 }

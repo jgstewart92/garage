@@ -34,6 +34,7 @@ window.GarageTables = (() => {
         return row.kind === "text" ? f(v) : round(f(v), d);
       },
     ]);
+    const order = M.shownCorners();   // the corners in the order the settings show them
     const records = (type) => view.all(type).map((o) => ({ key: o.key, body: o.body }));
     const date = (k = "date") => (b) => b[k];
     const runs = view.all("event").flatMap((o) =>
@@ -80,8 +81,8 @@ window.GarageTables = (() => {
         ["Date code", (b) => b.date_code], ["Bought", date("bought")], ["Retired", date("retired")], ["Why retired", (b) => b.retire_note],
         ["Heat cycles", (b, r) => M.tireUse(view, r.key).heatCycles], ["Heat cycles before the app", (b) => num(b.extra_heat_cycles)],
         ["Runs", (b, r) => M.tireUse(view, r.key).runs],
-        ["Tread readings LF RF LR RR (32nds in)", (b) =>
-          (b.tread || []).map((t) => t.date + ": " + (t.depth_m || []).map((d) => round(U.mTo32(d), 1) ?? "—").join(" ")).join("; ")],
+        ["Tread readings " + order.map((i) => M.corners[i]).join(" ") + " (32nds in)", (b) =>
+          (b.tread || []).map((t) => t.date + ": " + order.map((i) => round(U.mTo32(t.depth_m?.[i]), 1) ?? "—").join(" ")).join("; ")],
         ["Note", (b) => b.note],
       ]],
       ["Maintenance", records("task"), [

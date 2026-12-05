@@ -64,6 +64,16 @@ def facts(text):
             "lost": losses[-1] if losses else 0, "last_s": float(data[-1][0]) if data else 0, "ended": "# end" in head}
 
 
+def report(path):
+    """The recorder's report, NAME.rec.tsv: its lines of one name and one value, as text."""
+    return dict(line.split("\t") for line in path.read_text().split("\n") if line.count("\t") == 1)
+
+
+def start(text):
+    """A dlog's own start time, from its "# start:" line."""
+    return next(h[len("# start: "):] for h in rows(text)[0] if h.startswith("# start: "))
+
+
 def long_log(path):
     """An hour at 200 Hz, acceleration and rotation, a fix a second with one 0.4 s off, the markers of MARKS and losses: 70 MB."""
     with open(path, "w") as o:
@@ -197,7 +207,7 @@ def check(classes, d, tmp):
     shutil.copy(d / "gap.wav", f / "gap.2.wav")
     (f / "half.dlog.csv.new").write_text("x")
     listed = {r["name"]: r for r in json.loads(call(classes, "list", f, "gap"))}
-    s, k = listed.get("synthetic", {}), listed.get("kill", {})
+    s, k, rep = listed.get("synthetic", {}), listed.get("kill", {}), report(d / "synthetic.rec.tsv")
     ok("the list: names, lengths, markers, the one cut off; the running one is not in it", sorted(listed) == ["gap.2", "kill", "synthetic"] and
        (s["elapsed_s"], s["markers"], s["lost"], s["state"]) == (40.012, 3, 0, "stopped") and (k["state"], k["elapsed_s"], k["markers"]) == (None, round(((f / "kill.wav").stat().st_size - 44) / 32000, 3), None) and
        s["start"].startswith("2027-02-01T12:30:00.000") and s["log"] == (d / "synthetic.dlog.csv").stat().st_size and not (f / "half.dlog.csv.new").exists())

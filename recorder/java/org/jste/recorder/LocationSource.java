@@ -18,6 +18,7 @@ public final class LocationSource implements Source, LocationListener {
 
     /** Apart from the receiver, so that a made-up source can write the same channels. */
     public static int channels(Recorder r) throws Exception {
+        r.source("location");
         int id = r.channel("latitude", "deg", 1);
         r.channel("longitude", "deg", 1);
         r.channel("altitude", "m", 1);

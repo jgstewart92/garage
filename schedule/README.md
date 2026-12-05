@@ -1,6 +1,6 @@
 # Schedule
 
-Schedule 0.2.0 is a calendar for a Linux desktop with the same garage as the Garage app: vehicles, service and its due dates, parts on the shelf, repair jobs, autocross events, setups and tires, and a receive-only CAN recorder. The calendar is a window of its own (C on SDL3). The garage is the same pages as Garage's, served on this computer by a small C program, `schedule-host`, and opened in a browser. The same garage builds for Windows 11 x64 and for Android, and the pages can be served as a web app. It needs SDL3, FreeType, Fontconfig and SQLite from the system; there is no other library.
+Schedule 0.3.1 is a calendar for a Linux desktop with the same garage as the Garage app: vehicles, service and its due dates, parts on the shelf, repair jobs, autocross events, setups and tires, and a receive-only CAN recorder. The calendar is a window of its own (C on SDL3). The garage is the same pages as Garage's, served on this computer by a small C program, `schedule-host`, and opened in a browser. The same garage builds for Windows 11 x64 and for Android, and the pages can be served as a web app. It needs SDL3, FreeType, Fontconfig and SQLite from the system; there is no other library.
 
 ## Build it
 
@@ -80,6 +80,13 @@ These tests do not cover a real car's CAN bus, Windows 11 itself, a phone, or an
 - The Vehicles window's due list knows dates and miles; a rule counted only in runs, events or heat cycles shows there without a due date. The garage in the browser shows all of them.
 - The logger reader in the pages needs a browser from Chromium 96, Safari 15 or Firefox 79 on.
 - The host listens on 127.0.0.1 only, until sharing is turned on. The shared port then listens on every address and answers only with the pairing key.
+
+## Changes
+
+0.3.1:
+- A black ground and every colour by its role; headings are yellow, and each state of what comes due has a mark beside it.
+- Garage settings, Corner order: by axle or by side.
+- On a narrow screen the tabs wrap, and a table too wide for the screen shows each row as a record.
 
 ## Licence
 

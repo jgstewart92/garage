@@ -3,7 +3,9 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-    <meta name="theme-color" content="#181818">
+    <!-- palette exception: a meta tag cannot read var(); take-palette.py checks it -->
+    <meta name="theme-color" content="#000000"><!-- palette copy: background -->
+    <!-- end palette exception -->
     <meta name="color-scheme" content="dark">
     <title>Schedule · Vehicles</title>
     <link rel="stylesheet" href="./garage.css">
@@ -23,7 +25,7 @@
         <p>Opening garage…</p>
       </section>
     </main>
-    <footer><span id="garageStatus" role="status">Opening garage…</span><span>Schedule 0.2.0</span></footer>
+    <footer><span id="garageStatus" role="status">Opening garage…</span><span>Schedule 0.3.1</span></footer>
     <dialog id="dialog">
       <form id="form" method="dialog">
         <div

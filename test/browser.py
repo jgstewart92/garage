@@ -6,6 +6,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
+import re
 from pathlib import Path
 import socket
 import subprocess
@@ -180,6 +181,7 @@ def autocross(f,okay,text):
          "Compare lists exactly the changed fields with units")
     f.click("Close","document.getElementById('formButtons')")
     okay("Track —" in text(),"event without a track temperature shows a dash")
+    corner_order(f,okay,text)
     f.click("Tires",tabs);t=text()
     okay("4\n2 events + 2 before the app" in t,"UI heat cycles: 2 events naming the set + 2 before the app = 4")
     okay("\t5\t" in t and "LF 8.0 · RF 8.0 · LR 7.5 · RR — (32nds in)" in t,"UI tire runs and last tread in 32nds with a dash for the unmeasured corner")
@@ -189,3 +191,57 @@ def autocross(f,okay,text):
     t=text()
     okay("5 of 4 runs (reached)" in t and "by runs" in t and "2 of 3 events · 1 left" in t,"UI Due: pads due by runs (5 of 4), fluid upcoming at 2 of 3 events")
 
+def corner_order(f,okay,text):
+    """The corner order setting. Needs the chosen vehicle's event shown, with a setup, and its one tire set read LF 8, RF 8, LR 7.5."""
+    tabs="document.getElementById('tabs')";dlg="document.getElementById('dialog')"
+    def order(name):
+        f.click("Garage settings");f.wait(dlg+".open");f.wait("document.querySelector('#dialog [name=cornerOrder]')")   # the dialog opens before its form is drawn
+        f.js("const s=document.querySelector('#dialog [name=cornerOrder]');s.value="+json.dumps(name)+";s.dispatchEvent(new Event('change'))")
+        f.click("Close","document.getElementById('formButtons')")
+    names=lambda: f.js("return Array.from(document.querySelectorAll('#dialog input')).map(i=>i.name).filter(n=>n)")
+    heads=lambda: f.js("return Array.from(document.querySelectorAll('#content table')).map(t=>Array.from(t.querySelectorAll('th')).map(x=>x.textContent).join(' '))")
+    order("side")
+    okay(" LF LR RF RR" in heads(),"corner order by side: the setup table's columns are LF LR RF RR")
+    f.click("Edit setup");f.wait(dlg+".open")
+    got=[n for n in names() if n.startswith(("cold_pa_","caster_deg_"))]
+    okay(got==["cold_pa_LF","cold_pa_LR","cold_pa_RF","cold_pa_RR","caster_deg_LF","caster_deg_RF"],"corner order by side: the setup form asks LF LR RF RR")
+    stored="const v=(await GarageStore.open()).view;return [v.all('setup').map(o=>o.id).sort().join(),GarageModel.canonical(Object.fromEntries(v.all('setup').map(o=>[o.key,o.body])))]"
+    before=f.js(stored)
+    f.form({})
+    for _ in range(40):   # wait for the new version's id: the save has reached the stored garage
+        after=f.js(stored)
+        if after[0]!=before[0]:break
+        time.sleep(.1)
+    okay(after[0]!=before[0] and after[1]==before[1],"corner order by side: a setup saved from that form is stored as before, the same keys and each value at its corner"
+         +("" if after[1]==before[1] else ": "+before[1]+" became "+after[1]))
+    f.click("Tires",tabs)
+    okay("LF 8.0 · LR 7.5 · RF 8.0 · RR — (32nds in)" in text(),"corner order by side: tread readings show LF LR RF RR")
+    f.click("Tread depth");f.wait(dlg+".open")
+    okay(names()==["date","depth_LF","depth_LR","depth_RF","depth_RR"],"corner order by side: the tread form asks LF LR RF RR")
+    f.form({"date":"2027-01-01","depth_LF":"1","depth_RF":"2","depth_LR":"3","depth_RR":"4"})
+    okay(f.js("const t=(await GarageStore.open()).view.all('tire_set')[0].body.tread.find(x=>x.date==='2027-01-01');"
+              "return Object.keys(t).join()==='date,depth_m'&&t.depth_m.every((d,i)=>Math.abs(d-(i+1)*0.0254/32)<1e-12)"),
+         "corner order by side: a tread reading is stored LF RF LR RR, as before")
+    f.go(f.js("return location.href"));f.click("Tires",tabs)
+    f.click("Garage settings");f.wait(dlg+".open");f.wait("document.querySelector('#dialog [name=cornerOrder]')")   # as in order()
+    kept=f.js("return document.querySelector('[name=cornerOrder]').value");f.click("Close","document.getElementById('formButtons')")
+    t=text()
+    okay(kept=="side" and "LF 8.0 · LR 7.5 · RF 8.0 · RR — (32nds in)" in t,"corner order by side is kept over a restart"
+         +("" if kept=="side" else ": the setting reads "+repr(kept))+("" if "LF 8.0 · LR 7.5" in t else ": "+t[:300].replace("\n"," | ")))
+    order("axle")
+    f.click("Tread depth");f.wait(dlg+".open");got=names();f.click("Cancel",dlg)
+    okay("LF 8.0 · RF 8.0 · LR 7.5 · RR — (32nds in)" in text() and got==["date","depth_LF","depth_RF","depth_LR","depth_RR"],
+         "corner order back to by axle: LF RF LR RR again")
+
+# every colour drawn must be a palette role: the roles' values from the GUI palette (viewer/palette.h), not from the page's own copy
+PALETTE={m[1].lower():"#"+m[2] for m in re.finditer(r"#define GUI_([A-Z_]+) 0x([0-9A-F]{6})u",(Path(__file__).resolve().parents[1]/"viewer/palette.h").read_text())}
+def rgb(h):return "rgb(%d, %d, %d)"%(int(h[1:3],16),int(h[3:5],16),int(h[5:7],16))
+COLOURS=r"""const ok=new Set(__OK),bad=[];let n=0;
+for(const e of document.querySelectorAll('body *')){
+  if(!e.getClientRects().length)continue;n++;
+  const s=getComputedStyle(e),props=['color','background-color'],name=e.tagName.toLowerCase()+(e.className&&typeof e.className==='string'?'.'+e.className.trim().split(/\s+/).join('.'):'');
+  for(const d of ['top','right','bottom','left'])if(parseFloat(s.getPropertyValue('border-'+d+'-width'))>0&&s.getPropertyValue('border-'+d+'-style')!=='none')props.push('border-'+d+'-color');
+  if(s.outlineStyle!=='none'&&parseFloat(s.outlineWidth)>0)props.push('outline-color');
+  for(const p of props){const v=s.getPropertyValue(p);if(!/^rgba\(.*, 0\)$/.test(v)&&!ok.has(v))bad.push(name+' '+p+' '+v)}
+  for(const q of ['::before','::after']){const t=getComputedStyle(e,q);if(t.content&&t.content!=='none'&&t.content!=='normal'&&!ok.has(t.color))bad.push(name+q+' color '+t.color)}}
+return [n,bad]"""

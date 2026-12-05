@@ -24,6 +24,8 @@ int dirty = 1;
 #ifndef __ANDROID__
 static FT_Library ft;
 static FT_Face face[2];
+static FT_Face sans[2];             /* Noto Sans at 10 and 9 pt (UI_BODY, UI_SMALL); NULL when fontconfig gives none */
+static int sans_asc[2];
 static int fake_bold;              /* fontconfig gave no bold face: embolden the regular one */
 
 /* the font file and face index fontconfig picks for NAME, the path malloc'd; NULL if it picks none */
@@ -50,7 +52,7 @@ out:
 /* glyph atlas: white glyphs, coloured at draw time; keyed by code point and weight */
 #define ATLAS 2048
 #define GSLOTS 8192
-typedef struct { Uint32 key; int x, y, w, h, bx, by, ok; } Glyph;
+typedef struct { Uint32 key; int x, y, w, h, bx, by, ok, adv; } Glyph;
 static Glyph gl[GSLOTS];
 static SDL_Texture *atlas;
 static int ax, ay, arow;
@@ -119,24 +121,26 @@ none:
     return f;
 }
 
-static Glyph *glyph(Uint32 cp, int bold)
+/* style 0: the monospace face (bold or not); 1 + size: Noto Sans at that size */
+static Glyph *glyph_in(Uint32 cp, int bold, int style)
 {
-    Uint32 key = cp | (bold ? 0x80000000u : 0);
+    Uint32 key = cp | (bold ? 0x80000000u : 0) | (Uint32)style << 29;
     unsigned h = (key * 2654435761u) % GSLOTS;
-    FT_Face f = face_for(cp, bold);
+    FT_Face f = style && sans[style - 1] && FT_Get_Char_Index(sans[style - 1], cp) ? sans[style - 1] : face_for(cp, bold);
     FT_GlyphSlot s;
     unsigned char *px;
     int i, j;
     while (gl[h].ok && gl[h].key != key) h = (h + 1) % GSLOTS;
     if (gl[h].ok) return &gl[h];
     if (FT_Load_Char(f, cp, FT_LOAD_TARGET_LIGHT)) return NULL;
+    const int adv = (int)(f->glyph->advance.x >> 6);
     if (bold && f != face[1]) FT_GlyphSlot_Embolden(f->glyph);
     if (FT_Render_Glyph(f->glyph, FT_RENDER_MODE_LIGHT)) return NULL;
     s = f->glyph;
     if (ax + (int)s->bitmap.width + 1 > ATLAS) { ax = 0; ay += arow + 1; arow = 0; }
-    if (ay + (int)s->bitmap.rows + 1 > ATLAS) { atlas_reset(); return glyph(cp, bold); }
+    if (ay + (int)s->bitmap.rows + 1 > ATLAS) { atlas_reset(); return glyph_in(cp, bold, style); }
     Glyph *g = &gl[h];
-    g->key = key; g->ok = 1;
+    g->key = key; g->ok = 1; g->adv = adv;
     g->x = ax; g->y = ay; g->w = (int)s->bitmap.width; g->h = (int)s->bitmap.rows;
     g->bx = s->bitmap_left; g->by = s->bitmap_top;
     if (g->w && g->h) {
@@ -155,6 +159,7 @@ static Glyph *glyph(Uint32 cp, int bold)
     if (g->h > arow) arow = g->h;
     return g;
 }
+static Glyph *glyph(Uint32 cp, int bold) { return glyph_in(cp, bold, 0); }
 
 int view_set_font(void)
 {
@@ -162,6 +167,9 @@ int view_set_font(void)
     int px = (int)(FONT_PT * 96.0f / 72.0f * (sc > 0 ? sc : 1) + 0.5f), i;
     if (px == fpx) return 0;
     fpx = px;
+    for (i = 0; i < 2; i++)   /* Noto Sans: 10 pt body, 9 pt secondary */
+        if (sans[i] && !FT_Set_Pixel_Sizes(sans[i], 0, (FT_UInt)((i ? 9.0f : 10.0f) * 96.0f / 72.0f * (sc > 0 ? sc : 1) + 0.5f)))
+            sans_asc[i] = (int)(sans[i]->size->metrics.ascender >> 6);
     for (i = 0; i < 2; i++)
         if (face[i] && FT_Set_Pixel_Sizes(face[i], 0, (FT_UInt)px)) return -1;
     for (i = 0; i < nfb; i++) FT_Set_Pixel_Sizes(fb[i], 0, (FT_UInt)px);
@@ -226,13 +234,10 @@ int view_set_font(void)
 
 float view_density(void) { return SDL_GetWindowPixelDensity(win); }
 
+static int view_setup(const char *title);
+
 int view_init(const char *title, const char *app_id, const char *version)
 {
-#ifndef __ANDROID__
-    static const char *names[2] = {"monospace", "monospace:bold"};
-    char *path[2];
-    int idx[2] = {0, 0}, i;
-#endif
     SDL_SetAppMetadata(title, version, app_id);
     if (!SDL_Init(SDL_INIT_VIDEO)) { fprintf(stderr, "%s: %s\n", title, SDL_GetError()); return -1; }
 #ifdef __ANDROID__
@@ -244,7 +249,26 @@ int view_init(const char *title, const char *app_id, const char *version)
     ren = SDL_CreateRenderer(win, NULL);
     if (!ren) { fprintf(stderr, "%s: %s\n", title, SDL_GetError()); return -1; }
     SDL_SetRenderVSync(ren, 1);
+    return view_setup(title);
+}
+
+/* a window its host shows: the parts draw with a software renderer into the host's
+   surface s, which the host composites over its pictures; win stays the host's window (scale, dialogs, fullscreen) */
+int view_init_surface(SDL_Window *w, SDL_Surface *s, const char *title)
+{
+    win = w;
+    ren = SDL_CreateSoftwareRenderer(s);
+    if (!ren) { fprintf(stderr, "%s: %s\n", title, SDL_GetError()); return -1; }
+    return view_setup(title);
+}
+
+/* the fonts and the glyph atlas, on ren */
+static int view_setup(const char *title)
+{
 #ifndef __ANDROID__
+    static const char *names[2] = {"monospace", "monospace:bold"};
+    char *path[2];
+    int idx[2] = {0, 0}, i;
     if (FT_Init_FreeType(&ft)) return -1;
     for (i = 0; i < 2; i++) path[i] = font_file(names[i], &idx[i]);
     if (!path[0] || FT_New_Face(ft, path[0], idx[0], &face[0])) {
@@ -254,6 +278,11 @@ int view_init(const char *title, const char *app_id, const char *version)
     fake_bold = !path[1] || (!strcmp(path[0], path[1]) && idx[0] == idx[1]) || FT_New_Face(ft, path[1], idx[1], &face[1]);
     if (fake_bold) face[1] = NULL;
     free(path[0]); free(path[1]);
+    {   /* the interface face; without it draw_ui falls back to the monospace face */
+        int si = 0; char *sp = font_file("sans-serif", &si);
+        for (i = 0; i < 2 && sp; i++) if (FT_New_Face(ft, sp, si, &sans[i])) sans[i] = NULL;
+        free(sp);
+    }
 #endif
     atlas = SDL_CreateTexture(ren, SDL_PIXELFORMAT_RGBA32, SDL_TEXTUREACCESS_STATIC, ATLAS, ATLAS);
     if (!atlas) { fprintf(stderr, "%s: %s\n", title, SDL_GetError()); return -1; }
@@ -323,6 +352,49 @@ size_t utf8_cells(const char *s)
 }
 
 int text_w(const char *s) { return (int)utf8_cells(s) * cw; }
+
+#ifndef __ANDROID__
+static int ui_style(int size) { return size == UI_SMALL ? 2 : 1; }
+int ui_w(const char *s, int size)
+{
+    size_t i = 0, n = strlen(s); int w = 0; Uint32 cp;
+    while (i < n) { i += utf8((const unsigned char *)s, i, n, &cp); Glyph *g = glyph_in(cp, 0, ui_style(size)); w += g ? g->adv : cw; }
+    return w;
+}
+static void ui_cp(Uint32 cp, Uint32 rgb, int x, int y, int size, int *adv)
+{
+    const int st = ui_style(size);
+    Glyph *g = glyph_in(cp, 0, st);
+    *adv = g ? g->adv : cw;
+    if (!g || !g->w) return;
+    const int a = sans[st - 1] ? sans_asc[st - 1] : asc, top = y + (lh - (sans[st - 1] ? (int)(sans[st - 1]->size->metrics.height >> 6) : th)) / 2;
+    SDL_SetTextureColorMod(atlas, (rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255);
+    SDL_RenderTexture(ren, atlas, &(SDL_FRect){(float)g->x, (float)g->y, (float)g->w, (float)g->h},
+                      &(SDL_FRect){(float)(x + g->bx), (float)(top + a - g->by), (float)g->w, (float)g->h});
+}
+void draw_ui(const char *s, Uint32 rgb, int x, int y, int size)
+{
+    size_t i = 0, n = strlen(s); Uint32 cp; int adv;
+    while (i < n) { i += utf8((const unsigned char *)s, i, n, &cp); ui_cp(cp, rgb, x, y, size, &adv); x += adv; }
+}
+void draw_ui_fit(const char *s, Uint32 rgb, int x, int y, int max_w, int size)
+{
+    if (ui_w(s, size) <= max_w) { draw_ui(s, rgb, x, y, size); return; }
+    const int ew = ui_w("\xe2\x80\xa6", size);
+    size_t i = 0, n = strlen(s); Uint32 cp; int w = 0, adv;
+    while (i < n) {
+        const size_t k = utf8((const unsigned char *)s, i, n, &cp);
+        Glyph *g = glyph_in(cp, 0, ui_style(size));
+        if (w + (g ? g->adv : cw) + ew > max_w) break;
+        ui_cp(cp, rgb, x + w, y, size, &adv); w += adv; i += k;
+    }
+    draw_ui("\xe2\x80\xa6", rgb, x + w, y, size);
+}
+#else
+int ui_w(const char *s, int size) { (void)size; return text_w(s); }
+void draw_ui(const char *s, Uint32 rgb, int x, int y, int size) { (void)size; draw_str(s, rgb, x, y); }
+void draw_ui_fit(const char *s, Uint32 rgb, int x, int y, int max_w, int size) { (void)size; draw_fit(s, rgb, x, y, max_w / cw); }
+#endif
 
 void draw_str(const char *s, Uint32 rgb, int x, int y)
 {

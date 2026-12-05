@@ -9,7 +9,100 @@ sys.dont_write_bytecode=True
 sys.path.insert(0,str(Path(__file__).resolve().parents[3]/"test"))
 import browser
 WEB=browser.WEB=Path(__file__).resolve().parents[1]
-from browser import Firefox, server, autocross
+from browser import Firefox, server, autocross, PALETTE, rgb, COLOURS
+
+NARROW=r"""const vw=document.documentElement.clientWidth,past=[];let tables=0,cells=0;
+for(const t of document.querySelectorAll('#content table')){
+  const box=t.parentElement,edge=Math.min(vw,box.getBoundingClientRect().left+box.clientWidth),head=Array.from(t.rows[0].cells).map(c=>c.textContent);tables++;
+  for(const c of t.querySelectorAll('th,td')){const r=c.getBoundingClientRect();if(!r.width)continue;cells++;
+    if(r.right>edge+0.5)past.push((head[c.cellIndex]||'(no name)')+' '+JSON.stringify(c.textContent.slice(0,24))+' ends at '+Math.round(r.right)+' px of '+Math.round(edge));}
+}
+return [vw,tables,cells,past];"""
+
+def narrow(f,base,okay,width=360):
+    """Every tab at WIDTH CSS px (a small phone's width): no table cell ends past the screen or past its table's box (cut off, or
+    behind a sideways scroll). Firefox keeps a window 500 px or wider, so the app runs in a WIDTH px frame on a page of its own
+    origin (the same garage). The window is left on that page: go back to the app after."""
+    tabs="document.getElementById('tabs')";views=[];past=[];n=[0,0]
+    f.call("WebDriver:Navigate",{"url":base+"/narrow-frame"})   # no such file: the server's error page, of the app's origin
+    f.js("const i=document.createElement('iframe');i.style='width:"+str(width)+"px;height:2400px;border:0';i.src='./';document.body.replaceChildren(i)")
+    f.call("WebDriver:SwitchToFrame",{"id":0})
+    try:
+        f.wait("!!"+tabs+"&&"+tabs+".children.length>0")   # the frame's page loads after the switch
+        def look(view):
+            vw,tables,cells,bad=f.js(NARROW)
+            if vw!=width:raise AssertionError(f"the frame is {vw} px wide, not {width}")
+            views.append(view);n[0]+=tables;n[1]+=cells;past.extend(view+": "+b for b in bad)
+        cut=f.js("return Array.from(document.querySelectorAll('#tabs button')).filter(b=>b.getBoundingClientRect().right>innerWidth+0.5).map(b=>b.textContent+' ends at '+Math.round(b.getBoundingClientRect().right)+' px')")
+        okay(not cut,f"at {width} px every tab button is on the screen (a phone shows no sideways scroll)"+("" if not cut else ": "+", ".join(cut)))
+        for name in f.js("return Array.from(document.querySelectorAll('#tabs button')).map(b=>b.textContent)"):
+            f.click(name,tabs);look(name)
+            if name=="Events":   # each event's own page, with its runs and setup tables
+                for k in range(f.js("return document.querySelectorAll('#content table button').length")):
+                    f.js("document.querySelectorAll('#content table button')["+str(k)+"].click()");look(f"event {k+1}")
+                    f.click("All events","document.getElementById('content')")
+    finally:f.call("WebDriver:SwitchToParentFrame",{})
+    okay(n[0]>0 and not past,f"at {width} px no table cell of any tab ends past the screen or its table's box: {n[1]} cells, {n[0]} tables, {len(views)} views"
+         +("" if not past else f"; {len(past)} past: "+" | ".join(past[:8])))
+
+# every colour drawn is a palette role: the values from the GUI palette (browser.PALETTE), not from the page's own copy
+def gui4(f,okay):
+    """GUI 4 on every tab: no colour drawn outside the palette, headings in heading yellow, and the Due tab's states with
+    their lamps: \u25b2 before Due, \u25cf (reading green) before Upcoming, \u25cb before Needs baseline."""
+    tabs="document.getElementById('tabs')";bad=[];n=0;views=0
+    script=COLOURS.replace("__OK",json.dumps(sorted({rgb(v) for v in PALETTE.values()})))
+    for name in f.js("return Array.from(document.querySelectorAll('#tabs button')).map(b=>b.textContent)"):
+        f.click(name,tabs);k,b=f.js(script);n+=k;views+=1;bad.extend(name+": "+x for x in b)
+    okay(views and not bad,f"GUI 4: every colour drawn is a palette role: {n} elements on {views} tabs"+("" if not bad else f"; {len(bad)} not: "+" | ".join(sorted(set(bad))[:8])))
+    f.click("Due",tabs)
+    h=f.js("return Array.from(document.querySelectorAll('#content h1')).map(e=>getComputedStyle(e).color)")
+    okay(h and h[0]==rgb(PALETTE["heading"]),f"GUI 4: the tab's title is in heading yellow: {h}")
+    lamps=f.js("return Array.from(document.querySelectorAll('#content .tag')).map(t=>[t.textContent,getComputedStyle(t,'::before').content,getComputedStyle(t,'::before').color])")
+    want={"Due":"\u25b2","Upcoming":"\u25cf","Needs baseline":"\u25cb"}
+    okay(lamps and all(w in want and want[w] in c for w,c,_ in lamps) and all(col==rgb(PALETTE["reading"]) for w,_,col in lamps if w=="Upcoming"),
+         f"GUI 4: each Due state has its lamp: {lamps}")
+
+# Planted faults for the narrow and GUI 4 checks (test/mutants.sh runs them): each must make it fail.
+MUTANTS={"a wide table not made records":("app.js","    Promise.resolve(outer).then(fitTable);\n",""),
+         "the class app.js sets has no style":("app.js",'t.classList.add("records");','t.classList.add("record");'),
+         "the tab row scrolls sideways at narrow widths":("garage.css","    flex-wrap: wrap;   /* every tab in sight: a phone shows no sideways scroll bar */\n",""),
+         "a colour written in the stylesheet":("garage.css","  margin-top: 3px;\n  overflow-wrap: anywhere;\n","  margin-top: 3px;\n  overflow-wrap: anywhere;\n  color: #8f8f8f;\n"),
+         "a colour set by the script":("app.js",'    if (head[i]) td.dataset.label = head[i];\n','    if (head[i]) td.dataset.label = head[i];\n        td.style.color = "#ffffff";\n'),
+         "Upcoming without its lamp":("garage.css",'.tag.upcoming::before {\n  content: "\\25CF\\00A0";\n  color: var(--reading);\n}\n',"")}
+
+def mutants():
+    """The narrow and palette checks on a garage of one car, its oil change on Due: it holds on the files as they are and
+    fails on each planted fault. True when every mutant is caught."""
+    import shutil
+    global WEB
+    real=WEB;ok=True
+    def okay(value,desc):
+        if not value:raise AssertionError(desc)
+    with tempfile.TemporaryDirectory(prefix="schedule-narrow-") as tmp:
+        (Path(tmp)/"profile").mkdir();f=Firefox(Path(tmp)/"profile")
+        try:
+            for i,(name,(file,old,new)) in enumerate([("",(None,None,None))]+list(MUTANTS.items())):
+                WEB=browser.WEB=Path(tmp)/f"web{i}";shutil.copytree(real,WEB,ignore=shutil.ignore_patterns("test"))
+                if file:
+                    text=(WEB/file).read_text()
+                    if text.count(old)!=1:print(f"mutant {name} changed nothing");ok=False;continue
+                    (WEB/file).write_text(text.replace(old,new))
+                with server(True) as home:
+                    base="http://127.0.0.1:"+str(home.server_port)
+                    f.go(base);f.click("Add vehicle");f.form({"name":"Narrow fixture car","miles":"1000","date":"2027-01-01"})
+                    f.click("Due","document.getElementById('tabs')");f.click("Add task")
+                    f.form({"name":"Oil change","months":"1","miles":"500","baselineDate":"2028-01-01","baselineMiles":"1000"})
+                    f.click("Log work");f.js("document.querySelector('[name=date]').value='2028-01-31';document.querySelector('[name=odometer]').value='1200'");f.form({})
+                    try:narrow(f,base,okay);f.go(base);gui4(f,okay);failed=None
+                    except AssertionError as e:failed=str(e)
+                if not file:
+                    print(("PASS narrow check on the files as they are" if failed is None else "FAIL narrow check on the files as they are: "+failed),flush=True)
+                    ok=ok and failed is None
+                elif failed and failed.startswith(("at 360 px","GUI 4")):print(f"caught {name}: FAIL {failed[:300]}",flush=True)
+                else:print(f"mutant {name} survived",flush=True);ok=False
+        finally:f.stop();WEB=browser.WEB=real
+    print(f"PASS {len(MUTANTS)} narrow and GUI 4 check mutants caught" if ok else "FAIL narrow and GUI 4 check mutants")
+    return ok
 
 def check(f,s1,s2,base,standalone,shot):
     n=0
@@ -46,6 +139,8 @@ def check(f,s1,s2,base,standalone,shot):
     f.click("Specifications","document.getElementById('tabs')");f.click("Add specification");f.form({"name":"Wheel torque","value":"80","unit":"ft-lb","source":"SIMULATED fixture"})
     f.js("const s=document.getElementById('specSearch');s.value='missingmatch';s.dispatchEvent(new Event('input'))");okay("No matching" in text(),"search filters specification rows")
     autocross(f,okay,text)
+    narrow(f,base,okay);f.go(base)
+    gui4(f,okay)
     f.click("Due","document.getElementById('tabs')")
     if shot:
         import base64
@@ -128,7 +223,8 @@ def check(f,s1,s2,base,standalone,shot):
     return n
 
 if __name__=="__main__":
-    ap=argparse.ArgumentParser();ap.add_argument("--screenshot");a=ap.parse_args()
+    ap=argparse.ArgumentParser();ap.add_argument("--screenshot");ap.add_argument("--mutants",action="store_true",help="only the narrow check's planted faults");a=ap.parse_args()
+    if a.mutants:raise SystemExit(0 if mutants() else 1)
     with tempfile.TemporaryDirectory(prefix="schedule-browser-") as tmp,server(True) as home,server(False) as front:
         f=Firefox(Path(tmp))
         try:n=check(f,home,front,"http://127.0.0.1:"+str(home.server_port),"http://127.0.0.1:"+str(front.server_port),a.screenshot);print(f"PASS {n} real Firefox checks, synthetic HTTP host and garage")

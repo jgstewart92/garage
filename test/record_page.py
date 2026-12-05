@@ -2,11 +2,20 @@
 
 The stand-in answers with what the app's own Java said about the recorder's real files (recording_check.py), and writes down
 every call. What the page shows and stores is judged against a second reading of those files."""
+from decimal import ROUND_HALF_UP, Decimal
 import json
 from pathlib import Path
 import tempfile
 
 import recording_check
+
+MPH = 0.44704   # m/s, by definition
+
+
+def fixed(v, digits):
+    """A number as the page's toFixed writes it: the exact binary value, a tie away from zero."""
+    return str(Decimal(v).quantize(Decimal(1).scaleb(-digits), rounding=ROUND_HALF_UP))
+
 
 TABS = "document.getElementById('tabs')"
 DLG = "document.getElementById('dialog')"
@@ -38,7 +47,7 @@ def phone_files():
     if not made:
         t = Path(made.setdefault("tmp", tempfile.TemporaryDirectory(prefix="garage-page-")).name)
         d, classes = recording_check.data(t), recording_check.build(t / "build")
-        made["answers"] = {}
+        made["dir"], made["answers"] = d, {}
         for p in sorted(d.glob("*.dlog.csv")):
             name = p.name[:-9]
             made["answers"][name] = (json.loads(recording_check.call(classes, "read", p, t / "text")), (t / "text").read_text(), p.read_text())
@@ -165,7 +174,7 @@ def checks(f, base, ok):
     def shown_markers(name, run):
         want = recording_check.facts(made["answers"][name][2])["markers"]
         cell = f.js("return Array.from(document.querySelectorAll('#content tbody tr')).filter(r=>r.cells[0].textContent===" + json.dumps(str(run)) + ").map(r=>r.cells[5].innerText).join()")
-        said = f"{len(want)} voice marker{'' if len(want) == 1 else 's'}" + (": " + ", ".join(f"{t:.2f}" for t in want) + " s" if want else "")
+        said = f"{len(want)} voice marker{'' if len(want) == 1 else 's'}" + (": " + ", ".join(fixed(t, 2) for t in want) + " s" if want else "")
         return said in cell, cell
 
     def attach(name, run):
@@ -190,7 +199,9 @@ def checks(f, base, ok):
     attach("synthetic", "A new run")
     good, cell = shown_markers("synthetic", 2)
     ok("a recording on a new run: the number and the times of its voice markers are the log's own", good, cell)
-    ok("its summary: length and top speed, and no invented ones", "40.01 s" in cell and "24.8 mph" in cell and "— ft" in cell and "lat — G" in cell, cell)
+    length, top = float(recording_check.report(made["dir"] / "synthetic.rec.tsv")["elapsed_s"]), recording_check.facts(made["answers"]["synthetic"][2])["top_speed_ms"]
+    ok("its summary: length and top speed, and no invented ones", fixed(length, 2) + " s" in cell and fixed(top / MPH, 1) + " mph" in cell and "— ft" in cell and
+       "lat — G" in cell, cell)
     attach("long", "Run 1 ")
     good, cell = shown_markers("long", 1)
     ok("a recording over the limit, on an existing run: markers and times are the whole log's", good and "3600.00 s" in cell, cell)

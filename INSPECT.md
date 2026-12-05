@@ -4,20 +4,22 @@ This is about the Android app. [apple/README.md](apple/README.md) says the same 
 
 ## Permissions
 
-Nine, all for the recorder, and no internet permission. They are written once, in `android/AndroidManifest.xml`.
+Eleven: nine for the recorder, two for the alarms, and no internet permission. They are written once, in `android/AndroidManifest.xml`.
 
 | Permission | Why it is there, and when it is used |
 | --- | --- |
 | `RECORD_AUDIO` | asked for when you turn the Voice switch on; the microphone is open only while a recording with that switch on runs |
 | `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` | asked for when you turn the Location switch on; the phone's own GPS receiver, only while such a recording runs. Android wants both named in one question. "Approximate" counts as no |
-| `POST_NOTIFICATIONS` | asked for when you turn the Notification switch on (Android 13 and later have it); the notification shows a Stop button. Recording works without it |
+| `POST_NOTIFICATIONS` | asked for when you turn the Notification switch on (Android 13 and later have it); the notification shows a Stop button. Recording works without it. Asked for too when you make your first alarm: without it an alarm cannot show, and the Today tab says so |
+| `SCHEDULE_EXACT_ALARM` | Android 12 and later: an alarm rings at its minute (setAlarmClock). Android 14 and later do not give it to a new install; without it the Today tab says alarms may come up to 10 minutes late and leads to Android's Alarms & reminders page. Google Play keeps `USE_EXACT_ALARM` for alarm, timer and calendar apps, so Garage does not ask for that one |
+| `RECEIVE_BOOT_COMPLETED` | Android gives it without a question; after the phone starts, the next alarm is set again |
 | `WAKE_LOCK`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MICROPHONE`, `FOREGROUND_SERVICE_LOCATION`, `FOREGROUND_SERVICE_SPECIAL_USE` | Android gives these without a question; they keep a recording going with the screen off. There is no location outside a recording |
 
 The motion sensors need no permission. If you refuse one, its switch stays off, and the other switches and the rest of the app work. A permission taken back, or given only once, turns its switch off.
 
 Without `android.permission.INTERNET` Android does not let the app's processes open a network connection, whatever code is inside them. That includes the engine that draws the garage screen (Android's WebView), which runs its network code under this app's identity.
 
-The only part other apps can start is the launcher screen (`MainActivity`). The viewer (`ViewerActivity`), the recording service (`RecorderService`) and the share provider (`RecordingProvider`) are not exported. The provider hands out one recording's files, to read, to the app you pick in the share sheet, and to no other. There are no receivers: nothing starts the app but you.
+The only part other apps can start is the launcher screen (`MainActivity`). The viewer (`ViewerActivity`), the recording service (`RecorderService`), the share provider (`RecordingProvider`) and the alarms' receiver (`AlarmReceiver`) are not exported. The provider hands out one recording's files, to read, to the app you pick in the share sheet, and to no other. The receiver takes an alarm's time and its Done and Snooze buttons from Android on this app's behalf, and Android's own news that the phone started, its clock or time zone changed, the app was updated or exact alarms were allowed; no other app can send it anything.
 
 ## Where the data is
 
@@ -31,6 +33,8 @@ All in the app's private folder, `/data/data/org.jste.garage/`. Other apps canno
 | The open garage as readable tables, made again each time you open them | `files/tables/` |
 | Copies of databases you chose, read only | `files/db/` |
 | The viewer's list of files | `files/dbview/databases` |
+| The alarm file and the today file, as plain text, whatever brought them | `files/synced/alarms.txt`, `files/synced/today.txt` |
+| The alarms' own state: snoozes, and the last alarm that rang | `shared_prefs/alarms.xml` |
 
 "Create another garage" and "Open the garage in the backup" can make a second garage. That one lives only in the garage screen's copy and not in `garage.sqlite3`. The database viewer shows its tables when it is the garage you have open, and its backup is complete.
 
@@ -42,13 +46,13 @@ Uninstalling the app, or Clear data in Android's settings, deletes all of it. Ma
 
 ## What leaves the app
 
-Only what you send: a backup, a run export, a CAN log or a blank CSV template, each through Android's own save screen, and a recording through Android's share sheet. A run export of a recording carries its positions if Location was on. If you choose a place there that belongs to a cloud service, that service gets the file. In the viewer, Copy puts the chosen cells on the phone's clipboard. Text you select can be passed on from Android's own selection menu. The keyboard is an app of its own.
+Only what you send: a backup, a run export, a CAN log or a blank CSV template, each through Android's own save screen, and a recording through Android's share sheet. An alarm's text shows in its notification, on the lock screen too if Android's settings allow it. A run export of a recording carries its positions if Location was on. If you choose a place there that belongs to a cloud service, that service gets the file. In the viewer, Copy puts the chosen cells on the phone's clipboard. Text you select can be passed on from Android's own selection menu. The keyboard is an app of its own.
 
 Android's backup to the cloud and its transfer to a new phone are both refused: `allowBackup` is false, and the rules in `android/res/xml/` exclude every kind of data.
 
 ## Files that come in
 
-A file you choose is read through Android's picker. A database is copied into `files/db`, SQLite reads the whole copy, and a file that is damaged or is not a database is refused with the reason. Files in the viewer removes the copies. The app never sees the rest of your storage.
+A file you choose is read through Android's picker. A database is copied into `files/db`, SQLite reads the whole copy, and a file that is damaged or is not a database is refused with the reason. Files in the viewer removes the copies. An alarm file or a today file is copied into `files/synced` as text (up to 64 KB; an alarm file none of whose lines is an alarm is refused). The app never sees the rest of your storage. A device without a file picker gets a message that says so.
 
 A hostile file is the one way for somebody else's data to reach this code. Logger files are read by `logger/vbo2dlog.c` inside WebAssembly, which reaches only its own memory. Databases are read by SQLite in a process of its own, opened read only, without loadable extensions. The guide's and the garage's text is put on the screen as text, never as HTML.
 

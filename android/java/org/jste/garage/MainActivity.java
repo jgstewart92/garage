@@ -1,5 +1,7 @@
 package org.jste.garage;
 
+import android.app.AlertDialog;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
@@ -13,9 +15,11 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 import org.jste.schedule.GarageActivity;
 
-/* The garage: GarageActivity's screen and storage with the network closed, the recorder, and the way to the viewer. */
+/* The garage: GarageActivity's screen and storage with the network closed, the recorder, the Today tab's alarms and files, and the
+   way to the viewer. */
 public final class MainActivity extends GarageActivity {
     private RecordBridge record;
+    private TodayBridge today;
 
     @Override
     protected boolean offline() {
@@ -47,12 +51,40 @@ public final class MainActivity extends GarageActivity {
         }, "GarageAndroid");
         record = new RecordBridge(this, view);
         view.addJavascriptInterface(record, "GarageRecorder");
+        today = new TodayBridge(this, view);
+        view.addJavascriptInterface(today, "GarageToday");
         Sources.test(view);
     }
 
     @Override
     public void onRequestPermissionsResult(int code, String[] asked, int[] given) {
         record.answered(code);
+        today.answered(code);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        Alarms.arm(this);   // after a force stop Android keeps none of this app's alarms
+    }
+
+    /* A device without the app asked for (the Rigol has no file picker): say so, and answer the waiting request as if cancelled. */
+    @Override
+    public void startActivityForResult(Intent i, int code, Bundle options) {
+        try {
+            super.startActivityForResult(i, code, options);
+        } catch (ActivityNotFoundException e) {
+            if (code >= 0) onActivityResult(code, RESULT_CANCELED, null);
+            new AlertDialog.Builder(this).setMessage(missing(i)).setPositiveButton("OK", null).show();
+        }
+    }
+
+    static String missing(Intent i) {
+        String what = String.valueOf(i.getAction());
+        if (what.equals(Intent.ACTION_OPEN_DOCUMENT) || what.equals(Intent.ACTION_GET_CONTENT)) return "This device has no file picker, so no file can be chosen here.";
+        if (what.equals(Intent.ACTION_CREATE_DOCUMENT)) return "This device has no file picker, so the file cannot be saved here.";
+        if (what.equals(Intent.ACTION_CHOOSER) || what.equals(Intent.ACTION_SEND)) return "This device has no app to share with.";
+        return "This device has no screen for that. Look in Android's Settings, Apps, Garage.";
     }
 
     static File tables(android.content.Context c) { return new File(c.getFilesDir(), "tables/Garage tables.db"); }
@@ -93,7 +125,9 @@ public final class MainActivity extends GarageActivity {
     @Override
     public void setContentView(View web) {
         FrameLayout frame = new FrameLayout(this);
-        frame.setBackgroundColor(0xff181818);
+        // palette exception: Java cannot read the palette files; Schedule's take-palette.py checks this copy
+        frame.setBackgroundColor(0xff000000); // palette copy: background
+        // end palette exception
         frame.setFitsSystemWindows(true);
         frame.addView(web);
         super.setContentView(frame);

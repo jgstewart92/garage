@@ -1,6 +1,6 @@
 # Garage
 
-Garage 0.2.1 is a free Android app for a racing mechanic or a driver who works on the car: vehicles, events, runs, setup sheets, tires, parts and maintenance; a recorder for motion, location and voice; a guide to the work; and a viewer for SQLite databases. Everything stays on the phone: the app has no internet permission. This repository is all of its source, so that you can read what it does, build it, and compare your build with a published one. There is also a smaller version for iPhone, iPad and Mac that you build and sign yourself. The repository also holds Schedule, a calendar for the Linux desktop with the same garage, in `schedule/`.
+Garage 0.3.2 is a free Android app for a racing mechanic or a driver who works on the car: vehicles, events, runs, setup sheets, tires, parts and maintenance; a recorder for motion, location and voice; a guide to the work; and a viewer for SQLite databases. It opens on Today: the day's alarms, and a note of the day that you bring in as a text file. Everything stays on the phone: the app has no internet permission. This repository is all of its source, so that you can read what it does, build it, and compare your build with a published one. There is also a smaller version for iPhone, iPad and Mac that you build and sign yourself. The repository also holds Schedule, a calendar for the Linux desktop with the same garage, in `schedule/`.
 
 **The guide inside the app is a draft, not finished**: short notes, and numbers that are marked SOURCED and name their source. Numbers without a confirmed source, and estimates of our own, are left out. The service manual of your car's maker and the rule book of your event come first.
 
@@ -11,6 +11,8 @@ Garage 0.2.1 is a free Android app for a racing mechanic or a driver who works o
 
 ## What is in it
 
+- **Today.** The first tab, and the one the app opens on. Today's alarms in time order, the next one first; past ones greyed. Below them the today file, a short note of the day, with its age ("updated 14 min ago"; older than an hour it is greyed and says old). Both are plain text files in the app's own folder `synced/`: `alarms.txt` and `today.txt`. Import alarm file and Import today file copy one in through Android's file picker. Nothing on this tab needs a network.
+- **Alarms.** One alarm a line in `alarms.txt`: `HH:MM  REPEAT  TEXT`, where REPEAT is `once YYYY-MM-DD`, `daily`, `weekdays`, or days such as `mon,wed,fri`. A line that starts with `#` is a note, and `#` before an alarm turns it off. Add, change, turn off and remove them on the tab, or edit the file elsewhere and import it; a line that is not an alarm is shown with its reason. At its time an alarm is a notification with its text and two buttons, Done and Snooze 10 min, made by Android with no network. Alarms are set again after the phone restarts, after its clock or time zone changes, and each time the app opens (Android forgets an app's alarms when it is force stopped).
 - **The garage.** Add a vehicle, log an event and its runs (time, cones, DNF), and keep a setup sheet for each event. Tire sets count their heat cycles. Maintenance comes due by date, miles, runs, events or heat cycles. GPS logger files (VBO, CSV) and raw CAN logs come in through Android's file picker.
 - **Record.** One large button, and a switch each for motion (acceleration and rotation), location (the phone's GPS) and voice, all off until you turn them on. Voice records the sound and marks each moment somebody starts to speak after a silence. It hears loudness, not words: an engine or a door can make a marker too. It keeps recording with the screen off. Afterward, put the recording on a run. Where you record people, the law may ask for their consent.
 - **Scale.** RC (under 50 lb), Human scale (50 to 800 lb), Full size (over 800 lb) or All. The choice filters the vehicle list by weight and the guide by topic.
@@ -18,7 +20,7 @@ Garage 0.2.1 is a free Android app for a racing mechanic or a driver who works o
 - **Licences.** Garage settings, Licences: the app's own licence and those of everything it has from others, readable offline.
 - **Databases.** Shows the open garage as tables, or a SQLite file you choose. Every file is opened read only.
 
-Android 7 or later. There is no account, no advertisement and no tracking.
+Android 7 or later, with a web engine (Android System WebView or Chrome) of version 86 or newer; an older one is told so. There is no account, no advertisement and no tracking.
 
 ## Build it
 
@@ -57,9 +59,10 @@ It ends with `check.sh: PASS`. Lines that start with `caught` are faults planted
 
 | Test | What it checks |
 | --- | --- |
-| `test/apk_check.py` | the APK: exactly nine permissions and no internet, one exported screen, no backup, and an explanation for each piece of network-capable code |
+| `test/apk_check.py` | the APK: exactly eleven permissions and no internet, one exported screen, no backup, and an explanation for each piece of network-capable code |
 | `test/apk_compare.py` | two APKs: the same apart from a signature |
-| `test/garage_check.py` | the pages in a fresh headless Firefox: no network control, the scale, the guide, How to measure, the Record page, the tables, events, runs, tires and what comes due |
+| `test/garage_check.py` | the pages in a fresh headless Firefox: no network control, the Today tab, the scale, the guide, How to measure, the Record page, the tables, events, runs, tires and what comes due, the corner order, every colour a palette role, and the message for an old web engine |
+| `test/alarm_check.py` | the app's own Java on made-up alarm files: each repeat form, bad lines with their reason, the next time across a weekend, a month, summer time and a change of time zone, and an edit |
 | `test/recording_check.py` | the app's own Java on recordings: markers, lengths, thinning of a long log, rename, delete |
 | `test/logger_check.py` | the logger reader in the page (WebAssembly) against the same source built for the desktop |
 | `test/apple_check.py` | what can be tested of the Apple version without a Mac |
@@ -68,7 +71,7 @@ It ends with `check.sh: PASS`. Lines that start with `caught` are faults planted
 | `guide/check.sh` | the guide: every number says SOURCED and has a known source, and the pages match their one source |
 | `test/licences_check.py` | the licence texts in the app are those of the code it has from others |
 
-These tests run on a computer. They do not cover real GPS, a real microphone, or a long recording with a phone's screen off.
+These tests run on a computer. They do not cover real GPS, a real microphone, a long recording with a phone's screen off, or an alarm that rings on a phone.
 
 ## Where things are
 
@@ -99,7 +102,7 @@ Schedule, the calendar app in `schedule/`, shares the pages in `web/`, `GarageAc
 - Values are stored in SI units and shown in US units, each converted once, at the edge of the screen. A weight in pounds is stored in kilograms.
 - A value that is missing is stored as missing and shown as a dash, never as zero.
 - A saved change is a new row. No row is ever changed or removed, so an earlier state can always be found again.
-- Corners are in the order LF, RF, LR, RR.
+- Corners are stored in the order LF, RF, LR, RR. Garage settings, Corner order, shows and asks for them in that order (by axle) or as LF, LR, RF, RR (by side).
 - Log files are in the `dlog` format of `logger/DLOG.md`: CSV text with a unit in each column's name.
 
 ## Known limits
@@ -119,6 +122,15 @@ Schedule, the calendar app in `schedule/`, shares the pages in `web/`, `GarageAc
 - R. J. Hyndman and Y. Fan, 1996, *Sample quantiles in statistical packages* (`mathkit/mk_stats.h`).
 - T. F. Chan, G. H. Golub and R. J. LeVeque, 1983, *Algorithms for computing the sample variance: analysis and recommendations* (`mathkit/mk_stats.h`).
 - The guide's sources are listed on each of its pages and at the end of `guide/garage-guide.tree`.
+
+## Changes
+
+0.3.2:
+- Today, the first tab, and alarms from a plain text file, with Done and Snooze 10 min. Two more permissions, for the alarms ([INSPECT.md](INSPECT.md)).
+- Garage settings, Corner order: by axle or by side.
+- A black ground and every colour by its role; the main button is known by its blue edge. Headings are yellow, and what comes due has a mark beside its state.
+- On a narrow screen the tabs wrap, and a table too wide for the screen shows each row as a record.
+- A phone whose web engine is older than version 86 is told so, and one without a file picker says so.
 
 ## Licence
 

@@ -10,7 +10,7 @@
 #include <sys/stat.h>
 #include <time.h>
 
-#define SCHEDULE_VERSION "0.2.0"
+#define SCHEDULE_VERSION "0.3.1"
 
 typedef struct { int day; int minute; char *title, *source; } Event;   /* day: days since 1970-01-01; minute -1: all day */
 static Event *events;

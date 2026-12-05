@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """apk_check.py APK...: what the APK may do, read from the APK itself.
 
-Exactly the recorder's permissions, no exported component but the launcher, no backup, no clear text, and every piece of
+Exactly the recorder's permissions and the alarms' two, no exported component but the launcher, no backup, no clear text, no adb import; and every piece of
 network-capable code, and of code that reads the microphone or the location, named with why it is there (KNOWN): a hit that is not in the table fails.
 --controls LIB.so BAD.apk...: the known-bad inputs, each of which must fail (see ../check.sh)."""
 import os
@@ -20,6 +20,9 @@ NM = next((SDK / "ndk/30.0.16248370/toolchains/llvm/prebuilt").glob("*/bin/llvm-
 PERMISSIONS = {"android.permission." + n for n in (
     "RECORD_AUDIO", "ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION", "POST_NOTIFICATIONS",   # asked for, each by its own switch
     "WAKE_LOCK", "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_MICROPHONE", "FOREGROUND_SERVICE_LOCATION", "FOREGROUND_SERVICE_SPECIAL_USE")}
+# The alarms', from Garage's own manifest: exact alarms (the person can refuse them) and the start of the phone, to arm them again.
+ALARMS = {"android.permission.SCHEDULE_EXACT_ALARM", "android.permission.RECEIVE_BOOT_COMPLETED"}
+PERMISSIONS |= ALARMS
 # What can talk to something outside, by class prefix (Java), C function (native) and name (web).
 JAVA = re.compile(r"L(java/net/|javax/net/|java/nio/channels/|org/apache/http|android/net/|android/webkit/|android/bluetooth/|android/telephony/|"
                   r"android/nfc/|android/app/DownloadManager|android/location/|android/hardware/Camera|android/hardware/camera2|"
@@ -80,7 +83,7 @@ def check(apk):
     perms = [line for line in run(TOOLS / "aapt2", "dump", "permissions", apk).splitlines() if not line.startswith("package:")]
     plain = [m[1] if (m := re.fullmatch(r"uses-permission: name='([\w.]+)'", line)) else line for line in perms]
     extra, short = sorted(set(plain) - PERMISSIONS), sorted(PERMISSIONS - set(plain))
-    ok(f"exactly the recorder's {len(PERMISSIONS)} permissions, no INTERNET" + (": also " + ", ".join(extra) if extra else "") +
+    ok(f"exactly the recorder's {len(PERMISSIONS - ALARMS)} permissions and the alarms' {len(ALARMS)}, no INTERNET" + (": also " + ", ".join(extra) if extra else "") +
        (": missing " + ", ".join(short) if short else ""), len(plain) == len(PERMISSIONS) and not extra and not short)
     parts = components(apk)
     app = next(p for p in parts if p["kind"] == "application")["attrs"]

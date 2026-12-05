@@ -1,18 +1,59 @@
+/* GUI 4.0.0: every colour is a palette role. The block below is the generated palette.css as take-palette.py (Schedule's
+   folder) copies it, its names --palette-ROLE; `take-palette.py --check` says when it differs. Do not edit it here. */
+/* palette exception: the generated palette itself, copied with its names renamed */
+/* palette: the generated palette.css, renamed */
+/* Generated from profile.json by make-palette.py — GUI 4.0.0. Do not edit. */
+/* Dark is the default and is not conditional on the system theme. */
+:root {
+  --palette-background: #000000;
+  --palette-recessed: #000000;
+  --palette-surface: #101010;
+  --palette-elevated: #1A1A1A;
+  --palette-hover: #262626;
+  --palette-separator: #333333;
+  --palette-boundary: #7A7A7A;
+  --palette-text: #DFDFDF;
+  --palette-secondary: #AFAFAF;
+  --palette-heading: #F0E442;
+  --palette-reading: #05B496;
+  --palette-structure: #3278CD;
+  --palette-link: #ACD5FD;
+  --palette-focus: #339CFF;
+  --palette-success: #05B496;
+  --palette-warning: #FFC387;
+  --palette-error: #E66E55;
+  --palette-information-fill: #3278CD;
+  --palette-success-fill: #46B982;
+  --palette-warning-fill: #FFAF32;
+  --palette-error-fill: #FA3C3C;
+}
+
+html, body {
+  background: var(--palette-background);
+  color: var(--palette-text);
+  color-scheme: dark;
+}
+/* end palette */
+/* end palette exception */
 :root {
   color-scheme: dark;
-  --bg: #181818;
-  --recessed: #131313;
-  --surface: #212121;
-  --raised: #282828;
-  --text: #dfdfdf;
-  --muted: #afafaf;
-  --boundary: #8f8f8f;
-  --line: #414141;
-  --focus: #339cff;
-  --link: #acd5fd;
-  --alert: #ffc387;
-  --error: #e66e55;
-  --success: #05b496;
+  --bg: var(--palette-background);
+  --recessed: var(--palette-recessed);
+  --surface: var(--palette-surface);
+  --raised: var(--palette-elevated);
+  --hover: var(--palette-hover);
+  --text: var(--palette-text);
+  --muted: var(--palette-secondary);
+  --boundary: var(--palette-boundary);
+  --line: var(--palette-separator);
+  --focus: var(--palette-focus);
+  --link: var(--palette-link);
+  --alert: var(--palette-warning);
+  --error: var(--palette-error);
+  --success: var(--palette-success);
+  --heading: var(--palette-heading);
+  --reading: var(--palette-reading);
+  --structure: var(--palette-structure);
   font: 15px/1.45 "Noto Sans",system-ui,sans-serif;
 }
 * {
@@ -53,8 +94,8 @@ footer {
   width: 23px;
   height: 23px;
   border: 2px solid var(--link);
+  border-top-width: 6px;
   border-radius: 3px;
-  background: linear-gradient(0deg,transparent 63%,var(--link) 64%,var(--link) 73%,transparent 74%);
 }
 .divider {
   height: 20px;
@@ -90,21 +131,17 @@ select {
   cursor: pointer;
 }
 button:hover:not(:disabled) {
-  background: #303030;
+  background: var(--hover);
 }
 button:disabled {
   color: var(--muted);
   opacity: .65;
   cursor: default;
 }
+/* the main action: known by its focus-blue edge and its weight, on the same surface as the others */
 button.primary {
-  background: #205896;
-  border-color: #85b7eb;
-  color: white;
+  border-color: var(--focus);
   font-weight: 600;
-}
-button.primary:hover {
-  background: #2869aa;
 }
 input:focus-visible,
 textarea:focus-visible,
@@ -197,6 +234,12 @@ nav button[aria-current=page] {
   color: var(--text);
   border-bottom-color: var(--focus);
 }
+/* headings and group names in heading yellow; each is also known by its place, size and weight */
+h1,
+h2,
+h3 {
+  color: var(--heading);
+}
 h1 {
   font-size: 22px;
   margin: 24px 0 3px;
@@ -259,7 +302,8 @@ code,
   font-family: "Adwaita Mono",ui-monospace,monospace;
   font-variant-numeric: tabular-nums;
 }
-.number {
+.number,
+.nowrap {
   white-space: nowrap;
 }
 .linebutton {
@@ -278,6 +322,18 @@ code,
 .warn {
   color: var(--alert);
 }
+/* lamps (GUI 4 rule 14): shape and colour together before a state's word */
+.tag.due::before {
+  content: "\25B2\00A0";
+}
+.tag.upcoming::before {
+  content: "\25CF\00A0";
+  color: var(--reading);
+}
+.tag.unknown::before {
+  content: "\25CB\00A0";
+  color: var(--muted);
+}
 .error,
 #formError {
   color: var(--error);
@@ -285,12 +341,11 @@ code,
 .good {
   color: var(--success);
 }
+/* a group: set apart by space, a thin rule and its heading, not a box */
 .sheet {
-  border: 1px solid var(--line);
-  border-radius: 5px;
-  padding: 14px 16px;
-  background: var(--surface);
-  margin-top: 12px;
+  border-top: 1px solid var(--line);
+  padding: 14px 0 0;
+  margin-top: 16px;
 }
 .sheet h3:first-child {
   margin-top: 0;
@@ -306,7 +361,7 @@ dialog {
   overflow: auto;
 }
 dialog::backdrop {
-  background: #131313;
+  background: var(--bg);
 }
 #form {
   margin: 0;
@@ -430,6 +485,8 @@ hr {
   }
   nav {
     margin-top: 12px;
+    flex-wrap: wrap;   /* every tab in sight: a phone shows no sideways scroll bar */
+    overflow-x: visible;
   }
   nav button {
     padding: 10px;
@@ -440,6 +497,9 @@ hr {
   tbody td,
   thead th {
     padding: 8px;
+  }
+  thead th {
+    white-space: normal;
   }
   .grid {
     grid-template-columns: 1fr;
@@ -520,4 +580,38 @@ hr {
 }
 .logcell {
   min-width: 260px;
+}
+/* A table too wide for its box (app.js fitTable): each row a record, each cell beside its column's name. */
+table.records,
+table.records tbody,
+table.records tr {
+  display: block;
+}
+table.records thead {
+  display: none;
+}
+table.records tr {
+  border-bottom: 1px solid var(--line);
+  padding: 4px 0;
+}
+table.records tbody td {
+  display: grid;
+  grid-template-columns: 7.5em minmax(0,1fr);
+  column-gap: 8px;
+  padding: 4px 0;
+  border: 0;
+  overflow-wrap: anywhere;
+}
+table.records td::before {
+  content: attr(data-label);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  padding-top: 2px;
+}
+table.records .logcell {
+  min-width: 0;
+}
+table.records .toolbar {
+  margin: 0;
 }

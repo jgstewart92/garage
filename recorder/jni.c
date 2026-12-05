@@ -22,6 +22,14 @@ FN(jlong, open)(JNIEnv *e, jclass, jstring dir, jstring name, jstring subject, j
     return (jlong)(intptr_t)r;
 }
 
+FN(jint, source)(JNIEnv *e, jclass, jlong h, jstring name)
+{
+    const char *n = str(e, name);
+    const int rc = rec_source(R(h), n);
+    done(e, name, n);
+    return rc;
+}
+
 FN(jint, channel)(JNIEnv *e, jclass, jlong h, jstring name, jstring unit, jdouble rate)
 {
     const char *n = str(e, name), *u = str(e, unit);

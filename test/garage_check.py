@@ -10,6 +10,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
@@ -18,6 +19,7 @@ import autocross_check
 import browser
 import downlevel
 import record_page
+import today_page
 
 LICENCES = ROOT / "third_party/licences"
 HOSTILE = """# hostile <img src=x onerror=window.__pwned=1>
@@ -52,7 +54,7 @@ def run_checks(f, base, server):
     """Each check's name and whether it held, in order. Stops at none, so a mutant shows which ones it broke."""
     results = []
 
-    def ok(name, value):
+    def ok(name, value, detail=""):
         results.append((name, bool(value)))
 
     def text(sel="content"):
@@ -124,6 +126,8 @@ def run_checks(f, base, server):
     f.go(base)
     ok("the scale persists over a restart, and is not asked again",
        "Scale: RC" in f.js("return document.getElementById('scaleLine').innerText") and not f.js("return " + DLG + ".open"))
+    ok("after a restart the app opens on Today, not on the tab shown last (Guide)", f.js("return document.querySelector('#tabs [aria-current]').textContent") == "Today")
+    f.click("Guide", TABS)
     scale("all")
     every = f.js("return " + topics)
     ok("every topic the scale names is in the guide",
@@ -169,13 +173,20 @@ def run_checks(f, base, server):
     ok("a link between pages opens the page", f.js("return __went.join()") == "03-04-camber.md")
     f.js("document.getElementById('hostile').remove()")
 
-    # the row of tabs, at a phone's width
+    # the row of tabs: at a phone's width it wraps (Schedule's garage.css, 680 px and under); wider, one row that scrolls sideways
     f.call("WebDriver:SetWindowRect", {"width": 500, "height": 850})
     f.click("Calendar", TABS)
-    sight = "const r=document.getElementById('tabs').getBoundingClientRect(),b=document.querySelector('#tabs [aria-current]').getBoundingClientRect();return b.left>=r.left-1&&b.right<=r.right+1"
-    far = f.js(sight)
-    first = f.js("return Array.from(document.querySelectorAll('#tabs button')).sort((a,b)=>a.offsetLeft-b.offsetLeft).slice(0,5).map(b=>b.textContent).join()")
-    ok("at a phone's width the chosen tab is in sight; Events, Record, Tires, Guide and Databases lead", far and first == "Events,Record,Tires,Guide,Databases")
+    vw, row = f.js("return [innerWidth,Array.from(document.querySelectorAll('#tabs button')).map(b=>{const r=b.getBoundingClientRect();return [b.textContent,Math.round(r.top),r.left,r.right]})]")
+    first = [name for name, *_ in sorted(row, key=lambda b: b[1:3])][:6]   # reading order: the first row left to right, then the next
+    ok("at a phone's width every tab is on the screen; Today, then Events, Record, Tires, Guide and Databases come first, row by row",
+       all(left >= -0.5 and right <= vw + 0.5 for _, _, left, right in row) and first == ["Today", "Events", "Record", "Tires", "Guide", "Databases"], str(first))
+    f.call("WebDriver:SetWindowRect", {"width": 760, "height": 850})   # a phone on its side
+    f.js("await new Promise(r=>setTimeout(r,800))")
+    ok("turned on its side, the chosen tab comes into sight with no new choice", f.js("const r=document.getElementById('tabs').getBoundingClientRect(),"
+       "b=document.querySelector('#tabs [aria-current]').getBoundingClientRect();return b.left>=r.left-1&&b.right<=r.right+1"))
+    f.click("Calendar", TABS)
+    ok("on its side the chosen tab is in sight", f.js("const r=document.getElementById('tabs').getBoundingClientRect(),"
+       "b=document.querySelector('#tabs [aria-current]').getBoundingClientRect();return b.left>=r.left-1&&b.right<=r.right+1"))
     f.call("WebDriver:SetWindowRect", {"width": 1280, "height": 850})
 
     # How to measure
@@ -206,6 +217,20 @@ def run_checks(f, base, server):
     ok("closing the guide leaves the form as typed", f.js("return !" + GDLG + ".open && " + DLG + ".open && document.querySelector('[name=camber_deg_LF]').value==='-2.25'"))
     f.form({"label": "Measured"})
     ok("the setup saves", "-2.25 deg" in text())
+    f.click("Tires", TABS)
+    f.click("Add tire set")
+    f.form({"make": "Corner fixture"})
+    f.click("Tread depth")
+    f.form({"date": "2028-01-06", "depth_LF": "8", "depth_RF": "8", "depth_LR": "7.5"})
+    f.click("Events", TABS)
+    browser.corner_order(f, lambda value, name: ok(name, value), text)
+    tread = ("const t=GarageTables.build((await GarageStore.open()).view).find(t=>t.name==='Tires'),c=t.columns.findIndex(c=>c.startsWith('Tread'));"
+             "return [t.columns[c],t.rows.find(r=>r[1]==='Corner fixture')[c].split('; ')[0].split(': ')[1]]")
+    f.js("GarageModel.setCornerOrder('side')")
+    side = f.js(tread)
+    f.js("GarageModel.setCornerOrder('axle')")
+    ok("corner order: the tables' tread readings follow it, by side then by axle",
+       side == ["Tread readings LF LR RF RR (32nds in)", "8 7.5 8 —"] and f.js(tread) == ["Tread readings LF RF LR RR (32nds in)", "8 8 7.5 —"])
     scale("rc")
     choose("Test RC")
     f.click("Events", TABS)
@@ -217,6 +242,16 @@ def run_checks(f, base, server):
     ok("at RC scale, How to measure prefers the RC page", f.js("return " + GDLG + ".querySelector('.guide h1').textContent") == "chassis setup")
     f.js("garageBack();garageBack()")
     scale("all")
+
+    # GUI 4: every colour drawn on every tab is a palette role (browser.COLOURS, against viewer/palette.h)
+    script = browser.COLOURS.replace("__OK", json.dumps(sorted({browser.rgb(v) for v in browser.PALETTE.values()})))
+    stray, seen = [], 0
+    for name in f.js("return Array.from(document.querySelectorAll('#tabs button')).map(b=>b.textContent)"):
+        f.click(name, TABS)
+        k, b = f.js(script)
+        seen += k
+        stray += [name + ": " + x for x in b]
+    ok("GUI 4: every colour drawn on every tab is a palette role", seen and not stray, f"{seen} elements; " + " | ".join(sorted(set(stray))[:8]))
 
     # the licences: all of them, offline, each text as it is in its file
     f.click("Garage settings")
@@ -243,6 +278,8 @@ def run_checks(f, base, server):
 
 
 MUTANTS = [
+    ("a colour of its own", "garage-app.css", "  border: 2px solid var(--link);\n  border-top-width: 6px;\n  border-bottom: 0;",
+     "  border: 2px solid #85b7eb;\n  border-top-width: 6px;\n  border-bottom: 0;", "GUI 4: every colour drawn"),
     ("offline off", "garage.js", "offline: true", "offline: false", "no network control on any screen"),
     ("host controls back", "app.js", "if (!offline) hostControls(f, current)", "hostControls(f, current)", "no network control on any screen"),
     ("results as a link", "app.js", "if (offline && b.results_url)", "if (false)", "a results link is text, not a link"),
@@ -258,12 +295,67 @@ MUTANTS = [
     ("links go nowhere", "guide.js", "() => open(to)", "() => {}", "a link between pages"),
     ("wrong field's page", "guide.js", "f.fields.includes(field)", 'f.fields.includes("caster_deg")', "each link opens a page that names its field"),
     ("link missing on text fields", "garage.js", "if (!Guide.filling(path).length) return;", 'if (path.startsWith("bar")) return;', "How to measure is beside"),
-    ("chosen tab out of sight", "garage.js", "if (on) row.scrollLeft =", "if (on) row.unused =", "at a phone's width"),
+    ("chosen tab out of sight", "garage.js", "if (on) row.scrollLeft =", "if (on) row.unused =", "on its side the chosen tab"),
     ("any page first", "guide.js", "(own.heading ? 2 : 0)", "0", "the first page for a field"),
     ("draft not said", "garage.js", 'ui.el("b", "Draft, not finished")', 'ui.el("b", "")', "the guide's list says Draft"),
     ("left-out numbers not said", "garage.js", "Numbers without a confirmed source, and estimates of our own, are left out. ", "", "the guide's front page"),
+    ("tread form by axle always", "app.js", "for (const i of M.shownCorners()) x[M.corners[i]]", "for (const i of [0, 1, 2, 3]) x[M.corners[i]]",
+     "corner order by side: the tread form"),
+    ("tread table by axle always", "tables.js", "order.map((i) => round(", "[0, 1, 2, 3].map((i) => round(", "corner order: the tables"),
     ("a licence without its text", "garage.js", 'ui.el("pre", one.text)', 'ui.el("pre", one.text.slice(0, 200))', "Licences: each one"),
+    ("Today not first", "garage-app.css", "nav button:nth-child(13) {\n  order: -6;", "nav button:nth-child(13) {\n  order: 6;", "at a phone's width"),
+    ("opens on the tab shown last", "garage.js", '      tools.sectionFor("Today"); // the app opens on Today, whichever tab was shown last\n', "",
+     "after a restart the app opens on Today"),
+    ("in sight only after a new choice", "garage.js", '      window.addEventListener("resize", inSight);\n', "", "turned on its side"),
 ]
+# What an old engine lacks, taken away before enginecheck.js runs: (what it is, the script that takes it away, what the page must name)
+BREAKS = [
+    ("an engine without Element.replaceChildren", "delete Element.prototype.replaceChildren;", "Element.replaceChildren"),
+    ("an engine without WebAssembly", "delete window.WebAssembly;", "WebAssembly"),
+    ("an engine without async functions", "const F=window.Function;window.Function=function(s){if(/async/.test(String(s)))throw new SyntaxError('no async');"
+     "return F.apply(this,arguments);};", "async functions"),
+]
+ENGINE_MUTANTS = [
+    ("replaceChildren not looked for", "enginecheck.js",
+     '  if (!window.Element || typeof Element.prototype.replaceChildren !== "function") missing.push("Element.replaceChildren");\n', "",
+     "an engine without Element.replaceChildren"),
+    ("no version named", "enginecheck.js", '"This device\'s web engine is too old for Garage (it needs version " + NEED + " or newer)."',
+     '"This device\'s web engine is too old for Garage."', "an engine without WebAssembly"),
+]
+
+
+def engine(web):
+    """enginecheck.js: on this Firefox the app opens; with one of the things Garage needs taken away first, the page says the engine
+    is too old, names the version it needs and what it lacks, and the garage does not show."""
+    rows = []
+    with tempfile.TemporaryDirectory(prefix="garage-engine-") as tmp:
+        (Path(tmp) / "profile").mkdir()
+        f = browser.Firefox(Path(tmp) / "profile")
+        try:
+            for name, js, lacks in [("this engine opens the app", "", None)] + BREAKS:
+                w = Path(tmp) / "web"
+                shutil.rmtree(w, ignore_errors=True)
+                shutil.copytree(web, w)
+                if js:
+                    (w / "break.js").write_text(js + "\n")
+                    h = (w / "index.html").read_text()
+                    (w / "index.html").write_text(h.replace('<script src="./enginecheck.js">', '<script src="./break.js"></script>\n    <script src="./enginecheck.js">', 1))
+                browser.WEB = w
+                with browser.server(True) as s:
+                    f.call("WebDriver:Navigate", {"url": f"http://127.0.0.1:{s.server_port}/"})
+                    for _ in range(40):
+                        said = f.js("const t=document.getElementById('tooOld');return [t?t.innerText:'',!!document.getElementById('tabs')&&document.getElementById('tabs').children.length]")
+                        if said[0] or said[1]:
+                            break
+                        time.sleep(0.1)
+                if not js:
+                    rows.append((name, not said[0] and said[1] > 5))
+                else:
+                    rows.append((name + ": it says so, names version 86 and what it lacks", "too old for Garage (it needs version 86 or newer)" in said[0] and
+                                 lacks in said[0] and not said[1]))
+        finally:
+            f.stop()
+    return rows
 
 
 def build(out, change=None):
@@ -318,6 +410,18 @@ def main():
             missed += not good
         print(f"garage record page checks: {len(recorded) - missed} PASS, {missed} FAIL")
         bad += missed
+        today, missed = session(web, lambda f, base, s: today_page.run(f, base)), 0
+        for name, good, detail in today:
+            print(("PASS " if good else "FAIL ") + name + (f" ({detail})" if detail and not good else ""), flush=True)
+            missed += not good
+        print(f"garage today page checks: {len(today) - missed} PASS, {missed} FAIL")
+        bad += missed
+        engines, missed = engine(web), 0
+        for name, good in engines:
+            print(("PASS " if good else "FAIL ") + name, flush=True)
+            missed += not good
+        print(f"garage engine checks: {len(engines) - missed} PASS, {missed} FAIL")
+        bad += missed
         if "--only-record" in sys.argv:
             return 1 if bad else 0
 
@@ -369,8 +473,25 @@ def main():
                 hit = [b for b in broke if want is None or b.startswith(want)]
                 caught += bool(hit)
                 print((f"caught {name}: {hit[0]}" if hit else f"SURVIVED {name} (broke: {broke})"), flush=True)
-            print(f"garage web mutants: {caught} of {len(MUTANTS) + len(record_page.MUTANTS)} caught")
-            bad += len(MUTANTS) + len(record_page.MUTANTS) - caught
+            for name, file, old, new, want in today_page.MUTANTS:
+                mutant = Path(t) / "mutant"
+                shutil.rmtree(mutant, ignore_errors=True)
+                build(mutant, (file, old, new))
+                broke = [n for n, good, _ in session(mutant, lambda f, base, s: today_page.run(f, base)) if not good]
+                hit = [b for b in broke if b.startswith(want)]
+                caught += bool(hit)
+                print((f"caught {name}: {hit[0]}" if hit else f"SURVIVED {name} (broke: {broke})"), flush=True)
+            for name, file, old, new, want in ENGINE_MUTANTS:
+                mutant = Path(t) / "mutant"
+                shutil.rmtree(mutant, ignore_errors=True)
+                build(mutant, (file, old, new))
+                broke = [n for n, good in engine(mutant) if not good]
+                hit = [b for b in broke if b.startswith(want)]
+                caught += bool(hit)
+                print((f"caught {name}: {hit[0]}" if hit else f"SURVIVED {name} (broke: {broke})"), flush=True)
+            every = len(MUTANTS) + len(record_page.MUTANTS) + len(today_page.MUTANTS) + len(ENGINE_MUTANTS)
+            print(f"garage web mutants: {caught} of {every} caught")
+            bad += every - caught
     return 1 if bad else 0
 
 

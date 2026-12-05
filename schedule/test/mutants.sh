@@ -27,3 +27,6 @@ done
 python3 -B ../test/autocross_check.py --mutants
 make -s -C ../logger build/vbo2dlog
 python3 -B ../test/logger_check.py --mutants
+# Tables at a phone's 360 px and the palette: no cell past the screen or its table's box, no colour outside the palette, on the
+# files and on each planted fault.
+python3 -B web/test/browser_check.py --mutants

@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Garage: the garage screen (the launcher), the database viewer and the recorder's service and share provider. The
-     permissions are the recorder's and no other. Never INTERNET: without it the app's processes cannot open a
-     network connection. build.sh puts in the version from ../VERSION. -->
+<!-- Garage: the garage screen (the launcher), the database viewer, the recorder's service and share
+     provider, and the alarms' receiver. The permissions are the recorder's and the alarms' two, and no
+     other. Never INTERNET: without it the app's processes cannot open a network connection. build.sh
+     puts in the version from ../VERSION. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="org.jste.garage"
     android:versionCode="@CODE@"
@@ -24,6 +25,11 @@
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
     <uses-feature android:name="android.hardware.sensor.accelerometer" android:required="false" />
     <uses-feature android:name="android.hardware.sensor.gyroscope" android:required="false" />
+    <!-- The alarms (Alarms.java). Exact alarms: SCHEDULE_EXACT_ALARM, which the person can refuse. Google Play keeps USE_EXACT_ALARM
+         for apps that are an alarm or timer app, or a calendar app that shows event notifications (Play Console Help, "Permissions
+         and APIs that Access Sensitive Information"); Garage's purpose includes reminders, so it asks for the other. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application android:label="@string/app_name"
         android:icon="@mipmap/ic_launcher"
@@ -60,5 +66,15 @@
         </service>
         <provider android:name="org.jste.recorder.RecordingProvider" android:authorities="org.jste.garage.recordings"
             android:exported="false" android:grantUriPermissions="true" />
+        <!-- Not exported: Android's own broadcasts still come ("those sent by the system"), no other app's do. -->
+        <receiver android:name=".AlarmReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

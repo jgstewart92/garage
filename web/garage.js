@@ -1,8 +1,8 @@
 "use strict";
-// The Garage app's own part of the pages: no network, a scale choice, the guide and the way to the database viewer.
+// The Garage app's own part of the pages: no network, the Today tab first, a scale choice, the guide and the way to the database viewer.
 // Loaded before app.js, which reads window.scheduleVariant.
 (() => {
-  const Guide = GarageGuide, Record = GarageRecord, M = GarageModel, $ = (id) => document.getElementById(id);
+  const Guide = GarageGuide, Record = GarageRecord, Today = GarageTodayPage, M = GarageModel, $ = (id) => document.getElementById(id);
 
   // The scales, by a vehicle's weight, beside a 200 lb person. The edges are our own choice, and kept only here.
   const PERSON_LB = 200, RC_UNDER_LB = 50, FULL_OVER_LB = 800;
@@ -266,8 +266,8 @@
   window.garageScales = { SCALES, TOPIC_SCALES, inScale };
   window.scheduleVariant = {
     offline: true,
-    home: "Events",
-    sections: { Guide: drawGuide, Databases: drawDatabases, Record: (section) => Record.draw(section) },
+    home: "Today",
+    sections: { Guide: drawGuide, Databases: drawDatabases, Record: (section) => Record.draw(section), Today: (section) => Today.draw(section) },
     templateRows: [["vehicle", "vehicle", "weight", "", "lb", "Optional: sorts the vehicle into a scale"]],
     vehicles,
     vehicleFields,
@@ -276,14 +276,16 @@
     start(tools) {
       ui = tools;
       Record.start({ ...tools, pref, fits, line: recordingLine });
+      Today.start({ ...tools, pref });
       drawScaleLine();
-      // the row of tabs is rebuilt on every change and is wider than a phone: keep the chosen tab in sight
+      // the row of tabs is rebuilt on every change and is wider than a phone: keep the chosen tab in sight, and when the phone turns
       const row = $("tabs"), inSight = () => {
         const on = row.querySelector("[aria-current]");
         if (on) row.scrollLeft = on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2;
       };
       new MutationObserver(inSight).observe(row, { childList: true });
-      inSight();
+      window.addEventListener("resize", inSight);
+      tools.sectionFor("Today"); // the app opens on Today, whichever tab was shown last
       if (!pref("scale")) chooseScale();
     },
   };

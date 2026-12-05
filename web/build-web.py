@@ -10,7 +10,7 @@ import downlevel
 
 HERE = Path(__file__).resolve().parent
 NAMES = ["native-bridge.js", "date-engine.js", "model.js", "store.js", "can-log.js", "logger-engine.js", "logger.js", "app.js", "garage.css",
-         "compat.js", "guide.js", "record.js", "tables.js", "garage.js", "garage-app.css", "index.html"]
+         "enginecheck.js", "compat.js", "guide.js", "record.js", "today.js", "tables.js", "garage.js", "garage-app.css", "index.html"]
 
 
 def main(out):

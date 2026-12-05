@@ -518,12 +518,75 @@ static int t_stamp(void) /* AudioRecord's pair into a buffer's own time */
     return 1;
 }
 
+/* A source that sends nothing (an accelerometer that took 200 Hz and sent 0 samples, 12-04) must not stand in the head as
+   recorded. state: the caller's; acc, rot: whether acceleration, rotation are asked for; rot gets only samples from before
+   the start; location always sends 5 fixes; audio is asked for and never comes. */
+static rec *quiet(const char *name, const char *state, int acc, int rot)
+{
+    char e[256];
+    now_ns = T0;
+    rec *r = rec_open(&(rec_config){.dir = dir, .name = name, .source = "test_rec", .state = state, .audio = 1, .clock = fake}, e, sizeof e);
+    if (!r) fprintf(stderr, "%s\n", e), exit(2);
+    const char *xyz[] = {"_x", "_y", "_z"};
+    for (int k = 0; k < 2; k++) {
+        if (!(k ? rot : acc)) continue;
+        rec_source(r, k ? "rotation" : "acceleration");
+        for (int i = 0; i < 3; i++) {
+            char n[32];
+            snprintf(n, sizeof n, "%s%s", k ? "rotation" : "acceleration", xyz[i]);
+            rec_channel(r, n, k ? "rad/s" : "m/s^2", 200);
+        }
+    }
+    rec_source(r, "location");
+    const int lat = rec_channel(r, "latitude", "deg", 1);
+    rec_channel(r, "speed", "m/s", 1);
+    if (rec_begin(r)) fprintf(stderr, "begin failed\n"), exit(2);
+    if (rot) rec_push(r, lat - 3, 3, T0 - 1000000, (double[]){0, 0, 0});
+    for (int s = 1; s <= 6; s++) {
+        now_ns = T0 + s * 1000000000LL;
+        if (s <= 5) rec_push(r, lat, 2, now_ns - 400000000, (double[]){40, 3});
+        rec_poll(r);
+    }
+    rec_stop(r);
+    return r;
+}
+
+static int t_nosamples(void)
+{
+    dlog d;
+    rec_status st;
+    rec *r = quiet("nosamples", "SIMULATED (voice, location), MEASURED (acceleration, rotation)", 1, 1);
+    rec_get_status(r, &st);
+    char *t = hold(malloc(1 << 15));
+    rec_report(r, t, 1 << 15);
+    rec_free(r);
+    NEED(st.state == REC_STOPPED, "state %d: %s", st.state, st.reason);
+    if (!read_dlog("nosamples", &d)) return 0;
+    NEED(d.end && count(&d, "latitude [deg]") == 5, "%d fixes, end %d", count(&d, "latitude [deg]"), d.end);
+    NEED(strstr(d.head, "# state: SIMULATED (location), NOT CONNECTED (acceleration, rotation, voice)\n"), "state: %.400s", d.head);
+    NEED(strstr(d.head, "# note: acceleration: 0 samples (the source sent none)\n") &&
+         strstr(d.head, "# note: rotation: 0 samples in the file (3 samples sent, none kept;") &&
+         strstr(d.head, "# note: voice: 0 samples (the source sent none)\n"), "notes: %.480s", d.head);
+    NEED(strstr(d.head, "# rates: latitude 1 Hz, speed 1 Hz\n"), "rates: %.480s", d.head);
+    NEED(strstr(t, "note\tacceleration: 0 samples (the source sent none)\n"), "the report: %.300s", t);
+    r = quiet("nosamples2", "MEASURED", 1, 0); /* a state with no lists keeps its word */
+    rec_free(r);
+    if (!read_dlog("nosamples2", &d)) return 0;
+    NEED(strstr(d.head, "# state: MEASURED, NOT CONNECTED (acceleration, voice)\n"), "state: %.400s", d.head);
+    r = quiet("nosamples3", "MEASURED", 0, 0);
+    rec_free(r);
+    if (!read_dlog("nosamples3", &d)) return 0;
+    NEED(strstr(d.head, "# state: MEASURED, NOT CONNECTED (voice)\n") && !strstr(d.head, "acceleration"), "state: %.400s", d.head);
+    return 1;
+}
+
 int main(int argc, char **argv)
 {
     static const struct { const char *n; int (*f)(void); } T[] = {
         {"example", t_example}, {"gap", t_gap}, {"wavgap", t_wavgap}, {"gapclick", t_gapclick}, {"silence", t_silence},
         {"late", t_late}, {"threads", t_threads}, {"kill", t_kill}, {"killwav", t_killwav}, {"fulllog", t_fulllog},
-        {"fullwav", t_fullwav}, {"enospc", t_enospc}, {"refuse", t_refuse}, {"stamp", t_stamp}};
+        {"fullwav", t_fullwav}, {"enospc", t_enospc}, {"refuse", t_refuse}, {"stamp", t_stamp},
+        {"nosamples", t_nosamples}};
     int bad = 0;
     if (argc < 3) return fprintf(stderr, "usage: test_rec DIR TEST...\n"), 2;
     dir = argv[1];

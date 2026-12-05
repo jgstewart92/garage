@@ -76,6 +76,7 @@ if [ -e "${WASI_ROOT:-/usr/share/wasi-sysroot}" ]; then
 else echo "SKIP web/logger-engine.js compiled again (no wasi-libc here)"; fi
 sh logger/build-calendar.sh "$out/date-engine.js" && cmp "$out/date-engine.js" web/date-engine.js; row $? "web/date-engine.js is logger/calendar-core.c, compiled"
 part recordings python3 -B test/recording_check.py $mutants
+part alarms python3 -B test/alarm_check.py $mutants
 part reader-in-the-page python3 -B test/logger_check.py $mutants
 part pages python3 -B test/garage_check.py $mutants
 part apple python3 -B test/apple_check.py $mutants

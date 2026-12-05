@@ -25,7 +25,7 @@ if [ "$mode" = test ]; then cp "$root/apple/testflow.js" "$res/testflow.js";fi
 python3 - "$plist" "$platform" "$suffix" <<'PY'
 import os,plistlib,sys
 path,target,suffix=sys.argv[1:]
-d=dict(CFBundleName="Schedule",CFBundleDisplayName="Schedule",CFBundleIdentifier="org.jste.schedule"+suffix,CFBundleExecutable="Schedule",CFBundlePackageType="APPL",CFBundleInfoDictionaryVersion="6.0",CFBundleShortVersionString="0.2.0",CFBundleVersion="200",NSLocalNetworkUsageDescription="Connect to your selected garage and CAN receiver on the home network.",NSAppTransportSecurity=dict(NSAllowsLocalNetworking=True,NSAllowsArbitraryLoadsInWebContent=True))
+d=dict(CFBundleName="Schedule",CFBundleDisplayName="Schedule",CFBundleIdentifier="org.jste.schedule"+suffix,CFBundleExecutable="Schedule",CFBundlePackageType="APPL",CFBundleInfoDictionaryVersion="6.0",CFBundleShortVersionString="0.3.1",CFBundleVersion="301",NSLocalNetworkUsageDescription="Connect to your selected garage and CAN receiver on the home network.",NSAppTransportSecurity=dict(NSAllowsLocalNetworking=True,NSAllowsArbitraryLoadsInWebContent=True))
 if target=="macosx":d.update(LSMinimumSystemVersion="13.0",NSHighResolutionCapable=True,NSPrincipalClass="NSApplication")
 else:d.update(MinimumOSVersion="16.0",UIDeviceFamily=[1,2],UILaunchScreen={},CFBundleSupportedPlatforms=["iPhoneSimulator" if target=="iphonesimulator" else "iPhoneOS"],UISupportedInterfaceOrientations=["UIInterfaceOrientationPortrait","UIInterfaceOrientationLandscapeLeft","UIInterfaceOrientationLandscapeRight"],LSRequiresIPhoneOS=True)
 if target=="iphoneos":d["CFBundleIdentifier"]=os.environ.get("SCHEDULE_APPLE_BUNDLE_ID","org.jste.schedule")+suffix

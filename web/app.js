@@ -85,9 +85,17 @@
     store.view.all("part").filter((o) => !o.body.vehicles?.length || o.body.vehicles.includes(selected)).sort(
       (a, b) => String(a.body.name).localeCompare(String(b.body.name)),
     );
+  // Text with each ISO date kept on one line: a phone's browser would break "2028-03-29" at a hyphen.
+  function whole(text) {
+    const n = el("span");
+    text.split(/(\d{4}-\d\d-\d\d)/).forEach((s, i) => {
+      if (s) n.append(i % 2 ? el("span", s, "nowrap") : s);
+    });
+    return n;
+  }
   function cell(title, detail) {
     const n = el("div");
-    n.append(el("span", asText(title)));
+    n.append(whole(asText(title)));
     if (detail) n.append(note(asText(detail)));
     return n;
   }
@@ -99,16 +107,25 @@
     t.append(h);
     for (const fields of rows) {
       const tr = el("tr");
-      for (const v of fields) {
+      fields.forEach((v, i) => {
         const td = el("td");
-        td.append(v instanceof Node ? v : document.createTextNode(String(v ?? "")));
+        if (head[i]) td.dataset.label = head[i];
+        td.append(v instanceof Node ? v : whole(String(v ?? "")));
         tr.append(td);
-      }
+      });
       b.append(tr);
     }
     t.append(b);
     outer.append(t);
+    Promise.resolve(outer).then(fitTable);
     return outer;
+  }
+  // A table wider than its box would hide its last columns (a phone is 360 px wide): it shows each row as a record
+  // instead, each cell beside its column's name (garage.css table.records). Again when the window changes size.
+  function fitTable(box) {
+    const t = box.firstElementChild;
+    t.classList.remove("records");
+    if (box.scrollWidth > box.clientWidth) t.classList.add("records");
   }
   function heading(name, ...actions) {
     const n = el("div", null, "rowtitle");
@@ -248,7 +265,7 @@
       return [
         (() => {
           const n = el("div");
-          n.append(el("span", d.status, d.status === "Due" ? "tag due" : "tag"));
+          n.append(el("span", d.status, "tag " + ({ Due: "due", Upcoming: "upcoming" }[d.status] || "unknown")));
           if (d.dueBy.length) n.append(note("by " + d.dueBy.join(", ").replace("_", " ")));
           return n;
         })(),
@@ -468,7 +485,7 @@
     return [b.make, b.model].filter(Boolean).join(" ") || "Tire set";
   };
   const treadText = (t) =>
-    t ? M.corners.map((c, i) => c + " " + fx(U.mTo32(t.depth_m?.[i]), 1)).join(" · ") + " (32nds in)" : dash;
+    t ? M.shownCorners().map((i) => M.corners[i] + " " + fx(U.mTo32(t.depth_m?.[i]), 1)).join(" · ") + " (32nds in)" : dash;
   function drawEvents() {
     const ev = eventKey && store.view.get("event", eventKey);
     if (ev && ev.body.vehicle === selected) return drawEvent(ev);
@@ -591,13 +608,14 @@
     } else section.append(el("p", "No setup recorded for this event.", "empty"));
   }
   function setupTable(body) {
-    const rows = [], all = M.setupRows(body);
-    for (const [path, label, kind] of M.setupFields) {
-      const vals = all.filter((r) => r.id === path || r.id.startsWith(path + "."));
-      const shownVals = vals.map((r) => setupValue(kind, r.value));
-      rows.push([label, ...shownVals, ...Array(4 - shownVals.length).fill("")]);
+    const rows = [], all = new Map(M.setupRows(body).map((r) => [r.id, r])), order = M.shownCorners();
+    for (const [path, label, kind, n] of M.setupFields) {
+      // a value for one corner stands in its corner's column; a value for the whole car in the first
+      const vals = n ? order.map((i) => i < n ? setupValue(kind, all.get(path + "." + i).value) : "")
+        : [setupValue(kind, all.get(path).value), "", "", ""];
+      rows.push([label, ...vals]);
     }
-    return table(["", ...M.corners], rows, "");
+    return table(["", ...order.map((i) => M.corners[i])], rows, "");
   }
   function eventForm(old = null) {
     const b = old?.body || {}, v = selected, x = {}, c = b.conditions || {};
@@ -834,9 +852,11 @@
         inputs[path] = field(g, label + (unitName[kind] ? " (" + unitName[kind] + ")" : ""), inputName(path), show(rows.find((r) => r.id === path)), kind === "text" ? "text" : "number", kind === "text" ? { placeholder: "Part and hole" } : opts);
         if (variant.setupField) variant.setupField(path, label, [inputs[path]]);
       } else {
-        inputs[path] = M.corners.slice(0, n).map((c, i) =>
-          field(g, label + " " + c + " (" + unitName[kind] + ")", inputName(path, c), show(rows.find((r) => r.id === path + "." + i)), "number", opts)
-        );
+        inputs[path] = [];   // by stored index, made in the shown order
+        for (const i of M.shownCorners(n)) {
+          const c = M.corners[i];
+          inputs[path][i] = field(g, label + " " + c + " (" + unitName[kind] + ")", inputName(path, c), show(rows.find((r) => r.id === path + "." + i)), "number", opts);
+        }
         if (variant.setupField) variant.setupField(path, label, inputs[path]);
       }
     }
@@ -942,7 +962,7 @@
       }),
       g = formGrid(f);
     x.date = field(g, "Date", "date", M.today(), "date", { required: true, wide: true });
-    for (const c of M.corners) x[c] = field(g, c + " (32nds in)", "depth_" + c, "", "number", { min: 0 });
+    for (const i of M.shownCorners()) x[M.corners[i]] = field(g, M.corners[i] + " (32nds in)", "depth_" + M.corners[i], "", "number", { min: 0 });
   }
   function retireForm(set) {
     const x = {};
@@ -1807,6 +1827,15 @@
       render();
     }, "linebutton")));
     if (variant.settings) variant.settings(f);
+    const order = field(g, "Corner order", "cornerOrder", M.cornerOrder(), "select", {
+      wide: true,
+      items: [["axle", "By axle (LF RF LR RR)"], ["side", "By side (LF LR RF RR)"]],
+      help: "The order the four corners are shown and entered in. Records keep the same values either way.",
+    });
+    order.onchange = () => {
+      M.setCornerOrder(order.value);
+      render();
+    };
     if (!offline) hostControls(f, current);
     f.append(
       el("p", offline ? $("garageStatus").textContent
@@ -2161,6 +2190,7 @@
       }
     };
     window.addEventListener("online", wake);
+    window.addEventListener("resize", () => document.querySelectorAll("#content .scroll").forEach(fitTable));
     document.addEventListener("visibilitychange", wake);
     setInterval(wake, 10000);
     setInterval(() => {

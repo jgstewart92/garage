@@ -1,6 +1,7 @@
 package org.jste.garage;
 
 import android.app.AlertDialog;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.database.Cursor;
 import android.net.Uri;
@@ -58,7 +59,9 @@ public final class ViewerActivity extends DbviewBase {
     public void setContentView(View sdl) {
         LinearLayout bar = new LinearLayout(this), column = new LinearLayout(this);
         column.setOrientation(LinearLayout.VERTICAL);
-        column.setBackgroundColor(0xff212121);
+        // palette exception: Java cannot read the palette files; Schedule's take-palette.py checks this copy
+        column.setBackgroundColor(0xff000000); // palette copy: recessed
+        // end palette exception
         bar.addView(button("‹ Garage", v -> finish()));
         bar.addView(button("Open file", v -> pick()));
         bar.addView(button("Files", v -> files()));
@@ -78,7 +81,9 @@ public final class ViewerActivity extends DbviewBase {
         Button b = new Button(this, null, android.R.attr.borderlessButtonStyle);
         b.setText(text);
         b.setAllCaps(false);
-        b.setTextColor(0xffdfdfdf);
+        // palette exception: the same
+        b.setTextColor(0xffdfdfdf); // palette copy: text
+        // end palette exception
         b.setOnClickListener(go);
         b.setFocusable(false);   // keys stay with the viewer
         return b;
@@ -133,7 +138,12 @@ public final class ViewerActivity extends DbviewBase {
     }
 
     private void pick() {
-        startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), PICK);
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+        try {
+            startActivityForResult(i, PICK);
+        } catch (ActivityNotFoundException e) {   // the Rigol has none
+            say(MainActivity.missing(i));
+        }
     }
 
     @Override

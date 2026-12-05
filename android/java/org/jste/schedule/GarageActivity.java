@@ -33,7 +33,11 @@ public class GarageActivity extends Activity {
         db.execSQL("INSERT OR IGNORE INTO meta VALUES('garage',?)",new Object[]{UUID.randomUUID().toString()});
         try(Cursor c=db.rawQuery("SELECT value FROM meta WHERE key='garage'",null)){c.moveToFirst();garageId=c.getString(0);}
         db.setVersion(1);
-        view=new WebView(this);setContentView(view);
+        view=new WebView(this);
+        // palette exception: the ground before the page draws (GUI 4 rule 1); Java cannot read the palette files, take-palette.py checks this copy
+        view.setBackgroundColor(0xff000000); // palette copy: background
+        // end palette exception
+        setContentView(view);
         WebSettings settings=view.getSettings();settings.setJavaScriptEnabled(true);settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(false);settings.setAllowContentAccess(false);settings.setMixedContentMode(offline()?WebSettings.MIXED_CONTENT_NEVER_ALLOW:WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
         if(offline())settings.setBlockNetworkLoads(true);

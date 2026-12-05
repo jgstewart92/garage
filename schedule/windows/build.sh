@@ -20,7 +20,7 @@ files=['schema.sql','server.c','store.c','backup.c','store.h','can/capture.c','c
        'windows/launcher.c','windows/install.c','windows/Schedule.manifest','windows/README.txt','windows/build.sh']
 sig=hashlib.sha256()
 for f in files+['web/'+a for a in assets]:sig.update(f.encode()+b'\0'+Path(f).read_bytes()+b'\0')
-Path(sys.argv[1]).write_text('static const wchar_t schedule_package[]=L"0.2.0-'+sig.hexdigest()[:12]+'";\n'
+Path(sys.argv[1]).write_text('static const wchar_t schedule_package[]=L"0.3.1-'+sig.hexdigest()[:12]+'";\n'
     +'static const wchar_t *const schedule_assets[]={'+','.join('L"'+a+'"' for a in assets)+'};\n')
 obj=Path(sys.argv[1]).parent
 png=Path('web/icon-192.png').read_bytes()

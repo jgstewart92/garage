@@ -377,7 +377,22 @@ window.GarageModel = (() => {
     m3ToGal: conv((v) => v / M3_PER_GAL),
     cToF: conv((v) => v * 9 / 5 + 32),
   };
+  // Corners are stored in this order (index 0 to 3) in every record, file and export.
   const corners = ["LF", "RF", "LR", "RR"];
+  // They are shown and entered by axle (the stored order) or by side (LF LR RF RR): a display setting only, kept on this device.
+  const CORNER_ORDERS = { axle: [0, 1, 2, 3], side: [0, 2, 1, 3] };
+  let cornerOrder = "axle";
+  try {
+    if (CORNER_ORDERS[localStorage.getItem("schedule.cornerOrder")]) cornerOrder = localStorage.getItem("schedule.cornerOrder");
+  } catch {}
+  function setCornerOrder(name) {
+    cornerOrder = CORNER_ORDERS[name] ? name : "axle";
+    try {
+      localStorage.setItem("schedule.cornerOrder", cornerOrder);
+    } catch {}
+  }
+  // The stored indexes below n, in the order they are shown: every screen and form that lists corners takes them from here.
+  const shownCorners = (n = 4) => CORNER_ORDERS[cornerOrder].filter((i) => i < n);
   // The default for a cone, 2 s; each event can set its own.
   const CONE_PENALTY_S = 2;
   function runOfficial(run, penalty = CONE_PENALTY_S) {
@@ -428,14 +443,14 @@ window.GarageModel = (() => {
     ["fuel_m3", "Fuel", "m3", 0],
     ["ballast_kg", "Ballast", "kg", 0],
   ];
-  // Flatten a setup body to one row per adjustable value, in corner order LF RF LR RR.
+  // Flatten a setup body to one row per adjustable value, corners in the shown order; id path.i is the stored index.
   function setupRows(body) {
     const b = body || {}, rows = [];
     for (const [path, label, kind, n] of setupFields) {
       const v = path.split(".").reduce((o, k) => (o && typeof o === "object" ? o[k] : undefined), b);
       if (!n) rows.push({ id: path, label, kind, value: present(v) ? v : null });
       else {
-        for (let i = 0; i < n; i++) {
+        for (const i of shownCorners(n)) {
           const x = Array.isArray(v) ? v[i] : undefined;
           rows.push({ id: path + "." + i, label: label + " " + corners[i], kind, value: present(x) ? x : null });
         }
@@ -459,6 +474,9 @@ window.GarageModel = (() => {
     types,
     units,
     corners,
+    shownCorners,
+    cornerOrder: () => cornerOrder,
+    setCornerOrder,
     CONE_PENALTY_S,
     runOfficial,
     eventSummary,

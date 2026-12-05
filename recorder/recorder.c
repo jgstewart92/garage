@@ -1,4 +1,4 @@
-/* recorder 0.1.0, see recorder.h. REC_FAULT (a number) plants one fault for check.sh; the app builds without it. */
+/* recorder 0.1.2, see recorder.h. REC_FAULT (a number) plants one fault for check.sh; the app builds without it. */
 #include "recorder.h"
 #include <errno.h>
 #include <fcntl.h>
@@ -37,6 +37,7 @@ typedef struct {
 
 typedef struct {
     char name[48], unit[24];
+    char src[48]; /* the source it belongs to (rec_source); its own name when none was named */
     double rate;
     rec_counts c;
 } channel;
@@ -47,7 +48,7 @@ struct rec {
     rec_state state;
     char reason[256];
     char log_path[1024], wav_path[1024], rep_path[1024], name[128];
-    char subject[256], source[256], state_text[64];
+    char subject[256], source[256], state_text[256], cur_src[48];
     int64_t wall_ms;
     int utc_offset_min, has_audio;
     int64_t (*clock)(void *);
@@ -64,6 +65,7 @@ struct rec {
     int log_dead, wav_dead;
     uint64_t log_bytes;
     int64_t last_sync;
+    size_t head_bytes; /* the head and the header row, as rec_begin wrote them */
     char *out;
     size_t nout, cap_out;
     /* audio */
@@ -237,10 +239,21 @@ rec *rec_open(const rec_config *c, char *err, size_t nerr)
     return r;
 }
 
+static int good_name(const char *name, size_t max)
+{
+    return name && *name && !name[strspn(name, "abcdefghijklmnopqrstuvwxyz0123456789_")] && strlen(name) < max;
+}
+
+int rec_source(rec *r, const char *name)
+{
+    if (!r || r->state != REC_OPEN || !good_name(name, sizeof r->cur_src)) return -1;
+    snprintf(r->cur_src, sizeof r->cur_src, "%s", name);
+    return 0;
+}
+
 int rec_channel(rec *r, const char *name, const char *unit, double rate)
 {
-    if (!r || r->state != REC_OPEN || r->nch >= REC_MAX_CHANNELS - 2 || !name || !unit || !*name ||
-        name[strspn(name, "abcdefghijklmnopqrstuvwxyz0123456789_")] || strlen(name) >= sizeof r->ch[0].name ||
+    if (!r || r->state != REC_OPEN || r->nch >= REC_MAX_CHANNELS - 2 || !unit || !good_name(name, sizeof r->ch[0].name) ||
         strlen(unit) >= sizeof r->ch[0].unit || strpbrk(unit, ",[]\"\r\n\t") || !(rate >= 0 && isfinite(rate)) ||
         !strcmp(name, "time") || !strcmp(name, "voice_onset") || !strcmp(name, "samples_lost"))
         return -1;
@@ -249,6 +262,7 @@ int rec_channel(rec *r, const char *name, const char *unit, double rate)
     channel *c = &r->ch[r->nch];
     snprintf(c->name, sizeof c->name, "%s", name);
     snprintf(c->unit, sizeof c->unit, "%s", unit);
+    snprintf(c->src, sizeof c->src, "%s", *r->cur_src ? r->cur_src : name);
     c->rate = rate;
     return r->nch++;
 }
@@ -262,12 +276,138 @@ int rec_channel(rec *r, const char *name, const char *unit, double rate)
     if (k > 0) r->nout += (size_t)k;
 }
 
+/* The sources that put no sample in the file, as rec_stop finds them: each one's note, and the state without them. */
+typedef struct {
+    int n;
+    char name[REC_MAX_CHANNELS][48], note[REC_MAX_CHANNELS][320];
+    char state[512];
+} empties;
+
+static int is_empty(const empties *e, const char *src)
+{
+    for (int i = 0; i < e->n; i++)
+        if (!strcmp(e->name[i], src)) return 1;
+    return 0;
+}
+
+/* The state with each empty source taken out of its list, and NOT CONNECTED (those) added. "A (x, y), B (z)": lists in
+   brackets; a word with no list ("MEASURED") stays unless no source gave anything. */
+static void restate(empties *e, const char *state, int all_empty)
+{
+    char *o = e->state;
+    size_t n = 0;
+    const size_t cap = sizeof e->state;
+#define PUT(...) do { const int k = snprintf(o + n, cap - n, __VA_ARGS__); if (k > 0) n += (size_t)k < cap - n ? (size_t)k : cap - n - 1; } while (0)
+    for (const char *p = state; *p;) {
+        while (*p == ' ' || *p == ',') p++;
+        if (!*p) break;
+        const char *q = p;
+        while (*q && *q != ',' && *q != '(') q++;
+        const char *word_end = q;
+        while (word_end > p && word_end[-1] == ' ') word_end--;
+        if (*q == '(') {
+            const char *close = strchr(q, ')');
+            if (!close) close = q + strlen(q);
+            int kept = 0;
+            for (const char *a = q + 1; a < close;) {
+                while (a < close && (*a == ' ' || *a == ',')) a++;
+                const char *b = a;
+                while (b < close && *b != ',') b++;
+                const char *be = b;
+                while (be > a && be[-1] == ' ') be--;
+                char nm[48];
+                snprintf(nm, sizeof nm, "%.*s", (int)(be - a), a);
+                if (be > a && !is_empty(e, nm)) {
+                    if (!kept++) PUT("%s%.*s (", n ? ", " : "", (int)(word_end - p), p);
+                    else PUT(", ");
+                    PUT("%s", nm);
+                }
+                a = b;
+            }
+            if (kept) PUT(")");
+            p = *close ? close + 1 : close;
+        } else {
+            if (!all_empty) PUT("%s%.*s", n ? ", " : "", (int)(word_end - p), p);
+            p = q;
+        }
+    }
+    PUT("%sNOT CONNECTED (", n ? ", " : "");
+    for (int i = 0; i < e->n; i++) PUT("%s%s", i ? ", " : "", e->name[i]);
+    PUT(")");
+#undef PUT
+}
+
+/* r->m not held */
+static void find_empties(rec *r, empties *e)
+{
+    e->n = 0;
+    int sources = 0;
+    pthread_mutex_lock(&r->audio);
+    const uint64_t heard = r->received, refused = r->abad;
+    pthread_mutex_unlock(&r->audio);
+    pthread_mutex_lock(&r->m);
+    for (int i = 0; i < r->nch; i++) {
+        if (i == r->id_lost) continue;
+        int seen = 0;
+        for (int k = 0; k < i; k++)
+            if (k != r->id_lost && !strcmp(r->ch[k].src, r->ch[i].src)) seen = 1;
+        if (seen) continue;
+        sources++;
+        const int voice = r->has_audio && !strcmp(r->ch[i].src, "voice");
+        uint64_t kept = voice ? heard : 0, sent = voice ? refused : 0;
+        for (int k = i; k < r->nch; k++)
+            if (k != r->id_lost && !strcmp(r->ch[k].src, r->ch[i].src)) {
+                const rec_counts *c = &r->ch[k].c;
+                kept += c->written, sent += c->early + c->late + c->bad + c->full;
+            }
+#if REC_FAULT == 12 /* planted: a source that sent nothing goes unsaid */
+        kept = 1;
+#endif
+        if (kept || e->n >= REC_MAX_CHANNELS) continue;
+        snprintf(e->name[e->n], sizeof e->name[0], "%s", r->ch[i].src);
+        if (!sent) snprintf(e->note[e->n], sizeof e->note[0], "%s: 0 samples (the source sent none)", r->ch[i].src);
+        else snprintf(e->note[e->n], sizeof e->note[0], "%s: 0 samples in the file (%" PRIu64 " %s sent, none kept; see %s.rec.tsv)",
+                      r->ch[i].src, sent, voice ? "samples or buffers" : "samples", r->name);
+        e->n++;
+    }
+    pthread_mutex_unlock(&r->m);
+    if (e->n) restate(e, r->state_text, e->n == sources);
+}
+
+/* The head and the header row into r->out. e: what rec_stop found; NULL at the start. */
+static void head(rec *r, const empties *e)
+{
+    out(r, "# dlog 1.0.0\n# source: recorder %s%s%s%s\n", REC_VERSION, *r->source ? " (" : "", r->source, *r->source ? ")" : "");
+    if (*r->subject) out(r, "# subject: %s\n", r->subject);
+    if (*r->state_text) out(r, "# state: %s\n", e && e->n ? e->state : r->state_text);
+    for (int i = 0; e && i < e->n; i++) out(r, "# note: %s\n", e->note[i]);
+    if (r->wall_ms) {
+        const int off = r->utc_offset_min, a = abs(off);
+        const int64_t ms = r->wall_ms + (int64_t)off * 60000;
+        const time_t s = (time_t)(ms / 1000);
+        struct tm tm;
+        char day[32];
+        gmtime_r(&s, &tm);
+        strftime(day, sizeof day, "%Y-%m-%dT%H:%M:%S", &tm);
+        out(r, "# start: %s.%03d%c%02d:%02d\n", day, (int)(ms % 1000), off < 0 ? '-' : '+', a / 60, a % 60);
+    }
+    /* The WAV holds zeros for the time before its first sample, so its time 0 is the log's. */
+    if (r->has_audio) out(r, "# audio: %s.wav\n# audio_start: 0\n", r->name);
+    int any = 0;
+    for (int i = 0; i < r->nch; i++)
+        if (r->ch[i].rate > 0 && !(e && is_empty(e, r->ch[i].src))) out(r, "%s %s %.9g Hz", any++ ? "," : "# rates:", r->ch[i].name, r->ch[i].rate);
+    out(r, "%stime [s]", any ? "\n" : "");
+    for (int i = 0; i < r->nch; i++) out(r, ",%s [%s]", r->ch[i].name, r->ch[i].unit);
+    out(r, "\n");
+}
+
 int rec_begin(rec *r)
 {
     if (!r || r->state != REC_OPEN) return -1;
     if (r->has_audio) {
         r->id_onset = r->nch++;
         snprintf(r->ch[r->id_onset].name, sizeof r->ch[0].name, "voice_onset");
+        snprintf(r->ch[r->id_onset].src, sizeof r->ch[0].src, "voice");
     }
     r->id_lost = r->nch++;
     snprintf(r->ch[r->id_lost].name, sizeof r->ch[0].name, "samples_lost");
@@ -285,27 +425,8 @@ int rec_begin(rec *r)
         }
     }
     r->t0 = r->last_sync = r->clock(r->clock_arg);
-    out(r, "# dlog 1.0.0\n# source: recorder %s%s%s%s\n", REC_VERSION, *r->source ? " (" : "", r->source, *r->source ? ")" : "");
-    if (*r->subject) out(r, "# subject: %s\n", r->subject);
-    if (*r->state_text) out(r, "# state: %s\n", r->state_text);
-    if (r->wall_ms) {
-        const int off = r->utc_offset_min, a = abs(off);
-        const int64_t ms = r->wall_ms + (int64_t)off * 60000;
-        const time_t s = (time_t)(ms / 1000);
-        struct tm tm;
-        char day[32];
-        gmtime_r(&s, &tm);
-        strftime(day, sizeof day, "%Y-%m-%dT%H:%M:%S", &tm);
-        out(r, "# start: %s.%03d%c%02d:%02d\n", day, (int)(ms % 1000), off < 0 ? '-' : '+', a / 60, a % 60);
-    }
-    /* The WAV holds zeros for the time before its first sample, so its time 0 is the log's. */
-    if (r->has_audio) out(r, "# audio: %s.wav\n# audio_start: 0\n", r->name);
-    int any = 0;
-    for (int i = 0; i < r->nch; i++)
-        if (r->ch[i].rate > 0) out(r, "%s %s %.9g Hz", any++ ? "," : "# rates:", r->ch[i].name, r->ch[i].rate);
-    out(r, "%stime [s]", any ? "\n" : "");
-    for (int i = 0; i < r->nch; i++) out(r, ",%s [%s]", r->ch[i].name, r->ch[i].unit);
-    out(r, "\n");
+    head(r, NULL);
+    r->head_bytes = r->nout;
     r->state = REC_RUNNING;
     log_write(r, r->out, r->nout);
     r->nout = 0;
@@ -598,6 +719,55 @@ static void close_file(rec *r, int *fd, int dead, const char *what)
     *fd = -1;
 }
 
+/* io held, the log closed. A source that put nothing in the file must not stand in the head as recorded: the head is
+   written again with a note for each such source, the state without it and no rate for its channels, and the rows copied
+   behind it; the new file takes the old one's place in one rename. A recording killed before this keeps its first head. */
+static void restate_log(rec *r)
+{
+    empties *e = malloc(sizeof *e);
+    char *buf = malloc(1 << 16), tmp[sizeof r->log_path + 8];
+    if (!e || !buf) {
+        free(e), free(buf);
+        fail(r, "Out of memory for the log's head.");
+        return;
+    }
+    find_empties(r, e);
+    int in = -1, o = -1, ok = 0;
+    snprintf(tmp, sizeof tmp, "%s.new", r->log_path);
+    if (!e->n) {
+        ok = 1;
+        goto done;
+    }
+    r->nout = 0;
+    head(r, e);
+    size_t done;
+    in = open(r->log_path, O_RDONLY | O_CLOEXEC);
+    o = open(tmp, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600);
+    if (in < 0 || o < 0 || lseek(in, (off_t)r->head_bytes, SEEK_SET) < 0 || write_all(o, r->out, r->nout, &done)) goto done;
+    for (;;) {
+        const ssize_t k = read(in, buf, 1 << 16);
+        if (k < 0 && errno == EINTR) continue;
+        if (k < 0) goto done;
+        if (!k) break;
+        if (write_all(o, buf, (size_t)k, &done)) goto done;
+    }
+    if (fsync(o)) goto done;
+    const int c = close(o);
+    o = -1;
+    if (c || rename(tmp, r->log_path)) goto done;
+    ok = 1;
+done:;
+    const int err = errno;
+    r->nout = 0;
+    if (in >= 0) close(in);
+    if (o >= 0) close(o);
+    if (!ok) {
+        unlink(tmp);
+        fail(r, "The log's head could not be written again to say which sources sent nothing: %s.", strerror(err));
+    }
+    free(e), free(buf);
+}
+
 int rec_stop(rec *r)
 {
     if (!r) return -1;
@@ -620,6 +790,7 @@ int rec_stop(rec *r)
         pthread_mutex_unlock(&r->m);
         if (good) log_write(r, "# end\n", 6); /* only a recording that ended as asked says so */
         close_file(r, &r->fd, r->log_dead, "log");
+        if (!r->log_dead) restate_log(r);
         char *text = malloc(1 << 15);
         if (text) {
             const size_t n = rec_report(r, text, 1 << 15);
@@ -688,6 +859,14 @@ size_t rec_report(rec *r, char *buf, size_t size)
         ADD("markers\t%" PRIu64 "\naudio_s\t%.3f\naudio_gaps\t%" PRIu64 "\naudio_gap_s\t%.3f\naudio_muted_s\t%.2f\n"
             "audio_bad_buffers\t%" PRIu64 "\n", s.markers, s.audio_s, s.audio_gaps, s.audio_gap_s, s.audio_muted_s, s.audio_bad);
         if (isfinite(s.level)) ADD("level_dbfs\t%.1f\nfloor_dbfs\t%.1f\n", s.level, s.floor);
+    }
+    if (s.state == REC_STOPPED || s.state == REC_FAILED) {
+        empties *e = malloc(sizeof *e);
+        if (e) {
+            find_empties(r, e);
+            for (int i = 0; i < e->n; i++) ADD("note\t%s\n", e->note[i]);
+            free(e);
+        }
     }
     ADD("channel\tname\tunit\trate_hz\twritten\tearly\tlate\tbad\tfull\n");
     for (int i = 0; i < r->nch; i++) {

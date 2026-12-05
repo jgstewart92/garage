@@ -56,6 +56,12 @@ const row=(type,key,body)=>({id:key,type,key,parent:'',body});
   ok('first to arrive between miles and runs',JSON.stringify(D.mix.dueBy)==='["runs"]'&&D.mix.miles===6000&&
     JSON.stringify(D.mix2.dueBy)==='["miles"]'&&u('mix2').count===11&&!u('mix2').due);
   ok('use count without a basis stays missing',u('nobase').count===null&&D.nobase.status==='Needs baseline'); }
+{ const b={cold_pa:[1,2,3,4],caster_deg:[7,8]},rows=()=>M.setupRows(b).filter(r=>/^(cold_pa|caster_deg)\./.test(r.id)).map(r=>r.label+'='+r.id+'='+r.value).join();
+  M.setCornerOrder('side');const side=rows(),shown=M.shownCorners().join();M.setCornerOrder('axle');
+  ok('corner order by side shows LF LR RF RR and keeps each stored index',shown==='0,2,1,3'&&side===
+    'Cold pressure LF=cold_pa.0=1,Cold pressure LR=cold_pa.2=3,Cold pressure RF=cold_pa.1=2,Cold pressure RR=cold_pa.3=4,Caster LF=caster_deg.0=7,Caster RF=caster_deg.1=8');
+  ok('corner order by axle is LF RF LR RR',M.shownCorners().join()==='0,1,2,3'&&rows()===
+    'Cold pressure LF=cold_pa.0=1,Cold pressure RF=cold_pa.1=2,Cold pressure LR=cold_pa.2=3,Cold pressure RR=cold_pa.3=4,Caster LF=caster_deg.0=7,Caster RF=caster_deg.1=8'); }
 return out;
 """
 
@@ -67,6 +73,7 @@ MUTANTS = {
     "psi conversion off": ("PA_PER_PSI = 6894.757293168361", "PA_PER_PSI = 6895", "unit conversions"),
     "count before the last service": ("events.filter((o) => o.body.date > basis)", "events.filter(() => true)", "due by runs"),
     "ignore runs limit": ('[["runs", "runs"], ["events", "events"]', '[["events", "events"]', "first to arrive"),
+    "by side same as by axle": ("side: [0, 2, 1, 3]", "side: [0, 1, 2, 3]", "corner order by side"),
 }
 
 
@@ -83,7 +90,7 @@ def main():
             results = run(f, MODEL)
             for name, passed in results:
                 print(("PASS " if passed else "FAIL ") + name, flush=True)
-            if not all(p for _, p in results) or len(results) != 9:
+            if not all(p for _, p in results) or len(results) != 11:
                 return 1
             if "--mutants" in sys.argv:
                 for mutant, (old, new, want) in MUTANTS.items():

@@ -1,5 +1,5 @@
 "use strict";
-const cacheName = "schedule-web-0.2.0-v5";
+const cacheName = "schedule-web-0.3.1-v8";
 const assets = [
   "./",
   "./index.html",
