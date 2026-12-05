@@ -1,0 +1,16 @@
+PASS file: a new one has an identity of its own
+PASS changes: one is saved and comes back as it was
+PASS changes: the same one again is no second row
+PASS changes: another content under the same id is refused
+PASS changes: for another garage is refused
+PASS changes: a missing or foreign parent is refused
+PASS changes: a malformed one is refused
+PASS changes: one bad one keeps its whole group out
+PASS changes: a later version of a record
+PASS changes: 6 MB come in pages, each once and in order
+PASS requests: an unknown one and a bad cursor are refused
+PASS file: opened again, it is the same garage
+PASS file: a newer version is refused and left as it is
+PASS file: a database of something else is refused and left as it is
+PASS file: no database is refused and left as it is
+apple checks (no Mac): 15 PASS, 0 FAIL
