@@ -4,10 +4,13 @@
 // engine stopped at "Opening garage…"; this says why instead.
 (function () {
   var NEED = 86, missing = [], m, body, box, h, p;
+  // Only a SyntaxError means the engine cannot parse an async function. A page whose policy (CSP) forbids eval, as the Apple shell's
+  // does, refuses new Function with an EvalError before parsing: that leaves async functions unknown, not missing. Every engine with
+  // Element.replaceChildren (tested below) has them.
   try {
     new Function("return async function () {}");
   } catch (e) {
-    missing.push("async functions");
+    if (e instanceof SyntaxError) missing.push("async functions");
   }
   if (typeof WebAssembly !== "object") missing.push("WebAssembly");
   if (!window.Element || typeof Element.prototype.replaceChildren !== "function") missing.push("Element.replaceChildren");

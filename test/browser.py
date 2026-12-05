@@ -111,7 +111,8 @@ class Firefox:
             if self.js("return Boolean("+expr+")"):return
             time.sleep(.1)
         raise AssertionError("Timed out "+expr+" | "+str(self.js("return document.body.innerText.slice(-1200)")))
-    def go(self,url):self.call("WebDriver:Navigate",{"url":url});self.wait("document.getElementById('garageStatus').textContent.includes('Independent') || !document.getElementById('garageStatus').textContent.includes('Opening')");self.wait("document.getElementById('tabs').children.length>0")
+    def go(self,url):self.call("WebDriver:Navigate",{"url":url});self.ready()
+    def ready(self):self.wait("document.getElementById('garageStatus').textContent.includes('Independent') || !document.getElementById('garageStatus').textContent.includes('Opening')");self.wait("document.getElementById('tabs').children.length>0")
     def click(self,label,scope="document"):
         expr="Array.from("+scope+".querySelectorAll('button')).find(b=>b.textContent==="+json.dumps(label)+"&&!b.disabled)"
         self.wait(expr);self.js(expr+".click()")

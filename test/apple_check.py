@@ -119,7 +119,7 @@ def walk(lib, folder, web, source, flow):
     """testflow.js twice in Firefox, as two launches; the reports, and what the listener heard."""
     policy = text_of(source, "POLICY").replace("connect-src 'none'", "connect-src 'self'")   # the stand-in for Apple's message handlers needs a way out
     bridge = text_of(source, "BRIDGE")
-    heard, reports, lock = [], [], threading.Lock()
+    heard, reports, lock, engine = [], [], threading.Lock(), []
     fixture = ("window.webkit={messageHandlers:{garageStore:{postMessage:(m)=>fetch('/bridge',{method:'POST',body:JSON.stringify(m)}).then((r)=>r.text())},"
                "garageSave:{postMessage:async()=>''},garageTest:{postMessage:(m)=>fetch('/report',{method:'POST',body:m.report})}}};" + bridge)
     store = Store(lib, folder / "garage.sqlite3")
@@ -173,7 +173,12 @@ def walk(lib, folder, web, source, flow):
         for launch in range(2):
             f = browser.Firefox(folder / "profile")
             try:
-                f.go(f"http://127.0.0.1:{app.server_port}/")
+                f.call("WebDriver:Navigate", {"url": f"http://127.0.0.1:{app.server_port}/"})
+                engine.append(f.js("const t=document.getElementById('tooOld');return t?t.innerText:''"))   # enginecheck.js under the policy
+                if engine[-1]:
+                    reports.append({"ok": False, "error": "not walked", "steps": []})
+                    break
+                f.ready()
                 f.js(flow.replace("(async () => {", "void (async () => {", 1).replace("127.0.0.1:48999", f"127.0.0.1:{other.server_port}") + ";return 1")
                 for _ in range(600):
                     if len(reports) > launch:
@@ -191,12 +196,13 @@ def walk(lib, folder, web, source, flow):
         for s in (app, other):
             s.shutdown()
             s.server_close()
-    return reports, heard, len(count)
+    return reports, heard, len(count), engine
 
 
 def walk_rows(lib, folder, web, source, flow):
-    reports, heard, count = walk(lib, folder, web, source, flow)
-    rows = []
+    reports, heard, count, engine = walk(lib, folder, web, source, flow)
+    rows = [(f"pages: launch {n}, the app opens, not the old-engine message" + (": " + said.replace("\n", " ") if said else ""), not said)
+            for n, said in enumerate(engine, 1)]
     for n, r in enumerate(reports, 1):
         rows.append((f"pages: launch {n}, {len(r['steps'])} steps" + ("" if r["ok"] else ": " + r["error"]), r["ok"]))
     if len(reports) == 2 and reports[1]["ok"]:

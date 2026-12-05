@@ -1,6 +1,6 @@
 # Garage
 
-Garage 0.3.2 is a free Android app for a racing mechanic or a driver who works on the car: vehicles, events, runs, setup sheets, tires, parts and maintenance; a recorder for motion, location and voice; a guide to the work; and a viewer for SQLite databases. It opens on Today: the day's alarms, and a note of the day that you bring in as a text file. Everything stays on the phone: the app has no internet permission. This repository is all of its source, so that you can read what it does, build it, and compare your build with a published one. There is also a smaller version for iPhone, iPad and Mac that you build and sign yourself. The repository also holds Schedule, a calendar for the Linux desktop with the same garage, in `schedule/`.
+Garage 0.3.3 is a free Android app for a racing mechanic or a driver who works on the car: vehicles, events, runs, setup sheets, tires, parts and maintenance; a recorder for motion, location and voice; a guide to the work; and a viewer for SQLite databases. It opens on Today: the day's alarms, and a note of the day that you bring in as a text file. Everything stays on the phone: the app has no internet permission. This repository is all of its source, so that you can read what it does, build it, and compare your build with a published one. There is also a smaller version for iPhone, iPad and Mac that you build and sign yourself. The repository also holds Schedule, a calendar for the Linux desktop with the same garage, in `schedule/`.
 
 **The guide inside the app is a draft, not finished**: short notes, and numbers that are marked SOURCED and name their source. Numbers without a confirmed source, and estimates of our own, are left out. The service manual of your car's maker and the rule book of your event come first.
 
@@ -124,6 +124,9 @@ Schedule, the calendar app in `schedule/`, shares the pages in `web/`, `GarageAc
 - The guide's sources are listed on each of its pages and at the end of `guide/garage-guide.tree`.
 
 ## Changes
+
+0.3.3:
+- On iPhone, iPad and Mac Garage opens again: 0.3.2's check of the web engine read the app's own refusal of eval as an engine without async functions.
 
 0.3.2:
 - Today, the first tab, and alarms from a plain text file, with Done and Snooze 10 min. Two more permissions, for the alarms ([INSPECT.md](INSPECT.md)).
